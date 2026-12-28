@@ -1,0 +1,1878 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>アストラル・クロニクル - 星屑の螺旋塔と7元素の試練</title>
+<style>
+  :root {
+    --bg-dark: #070b14;
+    --panel-bg: rgba(19, 27, 46, 0.92);
+    --panel-border: #2c3e66;
+    --text-main: #f8fafc;
+    --text-muted: #94a3b8;
+    --accent-blue: #38bdf8;
+    --accent-green: #22c55e;
+    --accent-yellow: #fbbf24;
+    --accent-red: #f87171;
+    --accent-purple: #c084fc;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+
+  body {
+    background-color: var(--bg-dark);
+    background-image:
+      radial-gradient(white, rgba(255,255,255,.2) 2px, transparent 3px),
+      radial-gradient(white, rgba(255,255,255,.15) 1px, transparent 2px),
+      radial-gradient(rgba(56,189,248,.4), rgba(56,189,248,.1) 2px, transparent 4px),
+      linear-gradient(180deg, #050811 0%, #0f172a 50%, #17153b 100%);
+    background-size: 550px 550px, 350px 350px, 250px 250px, 100% 100%;
+    background-position: 0 0, 40px 60px, 130px 270px, 0 0;
+    color: var(--text-main);
+    font-family: 'Segoe UI', Meiryo, sans-serif;
+    display: flex;
+    justify-content: center;
+    padding: 15px;
+    min-height: 100vh;
+  }
+
+  #app {
+    width: 100%;
+    max-width: 980px;
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+  }
+  .header-bar {
+    background: var(--panel-bg);
+    border: 1px solid var(--panel-border);
+    border-radius: 10px;
+    padding: 12px 18px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.45);
+  }
+  .header-title { font-weight: bold; font-size: 1.05rem; display: flex; align-items: center; gap: 8px; }
+  .status-badges { display: flex; gap: 8px; font-size: 0.88rem; align-items: center; flex-wrap: wrap; }
+  .badge { background: #070b14; padding: 4px 10px; border-radius: 6px; border: 1px solid var(--panel-border); }
+
+  .card {
+    background: var(--panel-bg);
+    border: 1px solid var(--panel-border);
+    border-radius: 10px;
+    padding: 16px;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.35);
+  }
+  .card-title { font-size: 1rem; font-weight: bold; margin-bottom: 8px; display: flex; align-items: center; gap: 6px; }
+  .card-desc { font-size: 0.84rem; color: var(--text-muted); margin-bottom: 12px; }
+  .row-flex { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+
+  .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 15px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 15px; }
+  .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
+
+  button {
+    cursor: pointer; border: none; border-radius: 6px; padding: 8px 14px;
+    font-weight: bold; font-size: 0.85rem; color: #fff;
+    transition: transform 0.1s, filter 0.15s;
+  }
+  button:hover:not(:disabled) { filter: brightness(1.15); }
+  button:active:not(:disabled) { transform: scale(0.96); }
+  button:disabled { opacity: 0.45; cursor: not-allowed; }
+
+  .btn-blue { background: #0284c7; }
+  .btn-green { background: #16a34a; }
+  .btn-yellow { background: #eab308; color: #070b14; }
+  .btn-red { background: #dc2626; }
+  .btn-purple { background: #9333ea; }
+  .btn-gray { background: #475569; }
+  .btn-dark { background: #090d16; border: 1px solid var(--panel-border); }
+
+  select, input[type="text"] {
+    background: #070b14; color: #fff; border: 1px solid var(--panel-border);
+    border-radius: 6px; padding: 8px 10px; font-size: 0.85rem;
+  }
+  .screen { display: none; flex-direction: column; gap: 15px; }
+  .screen.active { display: flex; animation: fadeIn 0.25s ease-out; }
+
+  .yellow-note { margin-top: 10px; font-size: 0.82rem; color: var(--accent-yellow); }
+  .muted-note { margin-top: 8px; font-size: 0.8rem; color: var(--text-muted); }
+  .gacha-res { margin-top: 8px; font-weight: bold; min-height: 24px; }
+  .summary-text { font-size: 0.9rem; line-height: 1.6; }
+
+  .battle-stage { transition: background 0.4s ease; }
+  .bg-grass { background: linear-gradient(180deg, rgba(6,78,59,0.85), rgba(6,40,30,0.95)); border-color: #10b981; }
+  .bg-desert { background: linear-gradient(180deg, rgba(120,53,15,0.85), rgba(69,26,3,0.95)); border-color: #f59e0b; }
+  .bg-ice { background: linear-gradient(180deg, rgba(30,58,138,0.85), rgba(15,23,42,0.95)); border-color: #38bdf8; }
+  .bg-void { background: linear-gradient(180deg, rgba(88,28,135,0.85), rgba(24,10,45,0.95)); border-color: #c084fc; }
+  .bg-tower { background: linear-gradient(180deg, rgba(15,23,42,0.9), rgba(30,27,75,0.95)); border-color: #6366f1; }
+
+  .battle-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 56px);
+    grid-template-rows: repeat(5, 56px);
+    gap: 6px;
+    justify-content: center;
+    margin: 15px auto;
+    position: relative;
+  }
+  .cell {
+    background: rgba(7, 11, 20, 0.85);
+    border: 1px solid #334155;
+    border-radius: 6px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-size: 1.5rem;
+    position: relative;
+  }
+  .cell.player { background: #0284c7; border-color: #38bdf8; box-shadow: 0 0 12px rgba(56,189,248,0.65); }
+  .cell.enemy { background: #991b1b; border-color: #ef4444; box-shadow: 0 0 10px rgba(239,68,68,0.5); }
+  .cell.boss { background: #581c87; border-color: #c084fc; box-shadow: 0 0 16px rgba(192,132,252,0.85); }
+
+  .log-box {
+    background: rgba(7, 11, 20, 0.92);
+    border: 1px solid var(--panel-border);
+    border-radius: 8px;
+    padding: 10px;
+    height: 150px;
+    overflow-y: auto;
+    font-size: 0.84rem;
+    line-height: 1.5;
+  }
+
+  .skill-node {
+    background: rgba(7, 11, 20, 0.85);
+    border: 1px solid var(--panel-border);
+    border-radius: 8px;
+    padding: 10px;
+    margin-bottom: 8px;
+  }
+  .skill-node.learned { border-color: var(--accent-green); background: rgba(34,197,94,0.1); }
+  .skill-node.locked { opacity: 0.55; }
+
+  .title-badge {
+    display: inline-block;
+    background: rgba(251,191,36,0.15);
+    border: 1px solid var(--accent-yellow);
+    color: var(--accent-yellow);
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 0.78rem;
+    font-weight: bold;
+  }
+
+  table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+  th, td { padding: 8px 10px; border-bottom: 1px solid var(--panel-border); text-align: left; }
+  th { color: var(--text-muted); font-size: 0.8rem; }
+
+  .casino-card {
+    background: linear-gradient(145deg, rgba(30,41,59,0.95), rgba(15,23,42,0.95));
+    border: 2px solid var(--accent-yellow);
+    border-radius: 10px;
+    padding: 16px;
+    text-align: center;
+  }
+  .arena-box { background: #070b14; padding: 10px; border-radius: 6px; margin-bottom: 10px; font-size: 0.88rem; }
+  .casino-res { margin-top: 10px; font-size: 0.85rem; min-height: 40px; color: #fde047; }
+  .hl-card-num { font-size: 2.6rem; font-weight: bold; color: var(--accent-yellow); margin: 8px 0; text-shadow: 0 0 12px rgba(251,191,36,0.5); }
+  .hl-streak { font-size: 0.85rem; color: var(--accent-green); margin-bottom: 10px; }
+
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-7px); }
+    50% { transform: translateX(7px); }
+    75% { transform: translateX(-5px); }
+  }
+  .anim-shake { animation: shake 0.35s ease-in-out; }
+  @keyframes dmgPop {
+    0% { opacity: 1; transform: translate(-50%, 0) scale(0.8); }
+    50% { opacity: 1; transform: translate(-50%, -22px) scale(1.2); }
+    100% { opacity: 0; transform: translate(-50%, -38px) scale(1); }
+  }
+  .dmg-popup {
+    position: absolute; top: 2px; left: 50%; font-weight: 900; font-size: 0.95rem;
+    text-shadow: 0 2px 4px #000, 0 0 8px #000; pointer-events: none;
+    animation: dmgPop 0.75s ease-out forwards; z-index: 20;
+  }
+  @keyframes gachaFlash {
+    0% { box-shadow: 0 0 0 rgba(251,191,36,0); transform: scale(0.95); }
+    50% { box-shadow: 0 0 24px rgba(251,191,36,0.9); transform: scale(1.03); }
+    100% { box-shadow: 0 0 0 rgba(251,191,36,0); transform: scale(1); }
+  }
+  .anim-gacha { animation: gachaFlash 0.6s ease-out; }
+    /* コマンドバトル用スタイル */
+  .weather-badge {
+    background: rgba(15, 23, 42, 0.85);
+    border: 1px solid rgba(251, 191, 36, 0.5);
+    color: #fde047;
+    padding: 5px 12px;
+    border-radius: 6px;
+    font-size: 0.85rem;
+    font-weight: bold;
+  }
+  .status-box {
+    background: rgba(9, 13, 22, 0.85);
+    border: 1px solid var(--panel-border);
+    border-radius: 8px;
+    padding: 14px;
+    position: relative;
+  }
+  .hp-bar-bg {
+    width: 100%;
+    height: 10px;
+    background: #1e293b;
+    border-radius: 999px;
+    overflow: hidden;
+  }
+  .hp-bar-fill {
+    height: 100%;
+    transition: width 0.3s ease;
+  }
+  .player-hp { background: linear-gradient(90deg, #22c55e, #4ade80); }
+  .enemy-hp { background: linear-gradient(90deg, #dc2626, #f97316); }
+  .gauge-fill { background: linear-gradient(90deg, #eab308, #fde047); }
+
+  .cmd-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+  }
+  @media (max-width: 640px) {
+    .cmd-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+  .btn-orange { background: #f59e0b; color: #090d16; }
+  .btn-wide-skill {
+    flex: 1;
+    min-width: 200px;
+    background: #38bdf8;
+    color: #090d16;
+    padding: 10px;
+    font-size: 0.9rem;
+  }
+
+</style>
+</head>
+<body>
+<div id="app">
+  <!-- 1. メインロビー画面 -->
+  <section id="screen-lobby" class="screen active">
+    <div class="header-bar">
+      <div class="header-title">
+        <span>🌌 天空港アストラル</span>
+        <span id="lobby-title-badge" class="title-badge">星見の旅人</span>
+      </div>
+      <div class="status-badges">
+        <span class="badge">螺旋塔: <b id="stat-max-floor">1</b>/100層</span>
+        <span class="badge">資金: <b id="stat-st">1500</b> St</span>
+        <span class="badge">SP: <b id="stat-sp">6</b></span>
+        <span class="badge">回復晶: <b id="stat-potion">3</b></span>
+        <button id="btn-sound-toggle" class="btn-dark" type="button">🔊 音ON</button>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-title">🚀 宙域出撃・星屑の螺旋塔</div>
+        <div class="card-desc">宙域巡航や、10層ごとに強化される螺旋塔（全100層）へ出撃します。</div>
+        <div class="row-flex" style="margin-bottom:10px;">
+          <select id="select-field" style="flex:1;">
+            <option value="0">🌿 翠嵐の草原宙域 (初級)</option>
+            <option value="1">🏜️ 赫炎の砂丘宙域 (中級)</option>
+            <option value="2">❄️ 霜冠の峰宙域 (上級)</option>
+            <option value="3">🌌 虚無の星淵宙域 (超級)</option>
+          </select>
+          <button id="btn-start-field" class="btn-green" type="button">出撃</button>
+        </div>
+        <div class="row-flex">
+          <select id="select-tower-floor" style="flex:1;"></select>
+          <button id="btn-start-tower" class="btn-blue" type="button">螺旋塔へ</button>
+        </div>
+        <div id="lobby-best-time" class="yellow-note">🏆 100層最速タイム: 未記録</div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">🛠️ 格納庫・星霊術・カジノ・番付</div>
+        <div class="card-desc">機体換装、分岐強化、称号、100層番付、星屑カジノへ移動します。</div>
+        <div class="row-flex">
+          <button id="btn-nav-hangar" class="btn-blue" type="button">格納庫・編成</button>
+          <button id="btn-nav-skill" class="btn-purple" type="button">星霊術・分岐</button>
+          <button id="btn-nav-casino" class="btn-yellow" type="button">🎰 星屑カジノ</button>
+          <button id="btn-nav-titles" class="btn-dark" type="button">🏅 称号・番付</button>
+          <button id="btn-nav-pvp" class="btn-red" type="button">⚔️ 模擬戦・PvP</button>
+        </div>
+        <div class="row-flex" style="margin-top:10px;">
+          <button id="btn-manual-save" class="btn-green" type="button">💾 セーブ</button>
+          <button id="btn-reset-save" class="btn-gray" type="button">🗑️ 初期化</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">🏛️ 7元素の巨塔（各100層・50層で限定武装 / 100層で限定弾丸）</div>
+      <div class="card-desc">10層ごとに敵が段階強化されます。50層と100層で固有の星霊武装を獲得できます。</div>
+      <div id="element-tower-list" class="grid-4"></div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-title">🎰 武装召喚（ガチャ）</div>
+        <div class="card-desc">重複獲得で武装の改造Lvが上昇します。</div>
+        <div class="row-flex">
+          <button id="btn-free-gacha" class="btn-yellow" type="button">🎁 本日無料召喚</button>
+          <button id="btn-paid-gacha" class="btn-purple" type="button">💎 1回召喚 (500 St)</button>
+        </div>
+        <div id="gacha-status-text" class="muted-note"></div>
+        <div id="gacha-result-box" class="gacha-res"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">🧪 補給物資</div>
+        <div class="card-desc">戦闘中にHPを50%回復する「星辰の回復晶」を購入します。</div>
+        <button id="btn-buy-potion" class="btn-green" type="button">回復晶を購入 (100 St)</button>
+      </div>
+    </div>
+  </section>
+  <!-- 2. 格納庫・編成画面 -->
+  <section id="screen-hangar" class="screen">
+    <div class="header-bar">
+      <div class="header-title">🛠️ 格納庫・部隊編成</div>
+      <button class="btn-gray" data-nav="lobby" type="button">← ロビーへ戻る</button>
+    </div>
+    <div class="card">
+      <div id="hangar-party-summary" class="summary-text"></div>
+    </div>
+    <div id="hangar-units-grid" class="grid-3"></div>
+  </section>
+
+  <!-- 3. 星霊術・分岐スキル画面 -->
+  <section id="screen-skill" class="screen">
+    <div class="header-bar">
+      <div class="header-title">🔮 星霊術 ＆ 分岐スキルツリー</div>
+      <div class="status-badges">
+        <span class="badge">残りSP: <b id="skill-sp-display">0</b></span>
+        <button class="btn-gray" data-nav="lobby" type="button">← ロビーへ戻る</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">✨ 7元素の星霊術（最大2つまで同時装備可能）</div>
+      <div class="card-desc">解放後、SPを消費して個別レベルを最大Lv.5まで強化できます。</div>
+      <div id="skill-elements-grid" class="grid-3"></div>
+    </div>
+    <div class="card">
+      <div class="card-title">🌿 部隊強化スキルツリー（A/B排他分岐あり）</div>
+      <div id="skill-trees-grid" class="grid-3"></div>
+    </div>
+  </section>
+
+  <!-- 4. 称号・100層番付画面 -->
+  <section id="screen-titles" class="screen">
+    <div class="header-bar">
+      <div class="header-title">🏅 称号一覧 ＆ 螺旋塔100層タイム番付</div>
+      <button class="btn-gray" data-nav="lobby" type="button">← ロビーへ戻る</button>
+    </div>
+    <div class="card">
+      <div class="card-title">🎖️ 獲得称号（装備すると常時パッシブ効果を発揮）</div>
+      <div id="titles-list-grid" class="grid-3"></div>
+    </div>
+    <div class="card">
+      <div class="card-title">⏱️ 星屑の螺旋塔 第100層 クリアタイム番付</div>
+      <table>
+        <thead>
+          <tr><th>順位</th><th>パイロット名 ＆ 称号</th><th>クリアタイム</th><th>達成日</th></tr>
+        </thead>
+        <tbody id="ranking-table-body"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- 5. 模擬戦・PvP画面 -->
+  <section id="screen-pvp" class="screen">
+    <div class="header-bar">
+      <div class="header-title">⚔️ アストラル模擬決闘（PvP）</div>
+      <button class="btn-gray" data-nav="lobby" type="button">← ロビーへ戻る</button>
+    </div>
+    <div class="card">
+      <div class="card-title">📡 仮想決闘ルーム設定</div>
+      <div class="card-desc">自分の機体データをもとに生成された鏡像ライバル機と模擬戦を行います。</div>
+      <div class="row-flex">
+        <input type="text" id="pvp-name" placeholder="パイロット名" value="星見の騎士">
+        <input type="text" id="pvp-room" placeholder="合言葉 (例: 7777)" value="7777">
+        <button id="btn-start-pvp" class="btn-red" type="button">⚔️ 模擬戦を開始する</button>
+      </div>
+    </div>
+  </section>
+  <!-- 6. 星屑カジノ画面 -->
+  <section id="screen-casino" class="screen">
+    <div class="header-bar">
+      <div class="header-title">🎰 星屑カジノ（娯楽遊技場）</div>
+      <div class="status-badges">
+        <span class="badge">所持資金: <b id="casino-st-display">0</b> St</span>
+        <button class="btn-gray" data-nav="lobby" type="button">← ロビーへ戻る</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-desc">※ゲーム内通貨「ステラ（St）」のみを使用する完全ゲーム内完結の娯楽施設です。</div>
+      <div class="grid-2">
+        <div class="casino-card">
+          <div class="card-title" style="justify-content:center; color:var(--accent-yellow);">🤖 コロシアム模擬戦予想</div>
+          <div id="arena-matchup-box" class="arena-box"></div>
+          <div class="row-flex" style="justify-content:center; margin-bottom:10px;">
+            <span>賭け額:</span>
+            <select id="arena-bet-amount">
+              <option value="100">100 St</option>
+              <option value="300">300 St</option>
+              <option value="500">500 St</option>
+              <option value="1000">1000 St</option>
+            </select>
+            <button id="btn-arena-reroll" class="btn-dark" type="button">🔄 更新</button>
+          </div>
+          <div class="row-flex" style="justify-content:center;">
+            <button id="btn-bet-red" class="btn-red" type="button">🔴 赤勝利</button>
+            <button id="btn-bet-blue" class="btn-blue" type="button">🔵 青勝利</button>
+          </div>
+          <div id="arena-result-box" class="casino-res"></div>
+        </div>
+
+        <div class="casino-card">
+          <div class="card-title" style="justify-content:center; color:var(--accent-purple);">🃏 星霊カード HIGH & LOW</div>
+          <div class="card-desc">次の数字（1〜13）が高いか低いか当てて配当倍増！</div>
+          <div id="hl-current-card" class="hl-card-num">7</div>
+          <div id="hl-streak-info" class="hl-streak">連勝数: 0 / 現在配当: 0 St</div>
+          <div id="hl-start-controls" class="row-flex" style="justify-content:center;">
+            <select id="hl-bet-amount">
+              <option value="100">100 St</option>
+              <option value="300">300 St</option>
+              <option value="500">500 St</option>
+            </select>
+            <button id="btn-hl-start" class="btn-yellow" type="button">ゲーム開始</button>
+          </div>
+          <div id="hl-play-controls" class="row-flex" style="display:none; justify-content:center;">
+            <button id="btn-hl-high" class="btn-red" type="button">⬆️ HIGH</button>
+            <button id="btn-hl-low" class="btn-blue" type="button">⬇️ LOW</button>
+            <button id="btn-hl-cashout" class="btn-green" type="button">💰 配当確定</button>
+          </div>
+          <div id="hl-result-box" class="casino-res"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+  <!-- 7. 戦闘画面（コマンド＆天候＆ゲージバトル形式） -->
+  <section id="screen-battle" class="screen">
+    <div id="battle-header" class="header-bar">
+      <div class="header-title">⚔️ 交戦：<span id="battle-enemy-title">草原の偵察ドローン</span></div>
+      <div id="battle-weather-badge" class="weather-badge">🔥 灼熱波（熱1.3倍 / 水0.8倍）</div>
+    </div>
+
+    <div id="battle-field-card" class="card battle-stage">
+      <!-- 左右ステータスカード -->
+      <div class="grid-2" style="margin-bottom:14px;">
+        <div class="status-box" id="player-status-box">
+          <div style="font-weight:bold; margin-bottom:6px;">
+            🛡️ 自軍部隊 <span id="battle-player-elems" style="font-size:0.82rem; color:#38bdf8;"></span>
+          </div>
+          <div class="hp-bar-bg"><div id="battle-player-hp-bar" class="hp-bar-fill player-hp"></div></div>
+          <div style="font-size:0.88rem; font-weight:bold; margin:6px 0;">HP: <span id="battle-hp">0 / 0</span></div>
+          <div style="font-size:0.8rem; color:#fbbf24;">✨ 星霊ゲージ：<span id="battle-gauge-text">0</span>/100%</div>
+          <div class="hp-bar-bg" style="height:6px; margin-top:4px;"><div id="battle-gauge-bar" class="hp-bar-fill gauge-fill" style="width:0%;"></div></div>
+        </div>
+
+        <div class="status-box" id="enemy-status-box">
+          <div style="font-weight:bold; font-size:1.05rem; margin-bottom:4px;" id="battle-enemy-name">草原の偵察ドローン</div>
+          <div style="font-size:0.8rem; color:var(--text-muted); margin-bottom:8px;" id="battle-enemy-weak">無属性（弱点なし）</div>
+          <div class="hp-bar-bg"><div id="battle-enemy-hp-bar" class="hp-bar-fill enemy-hp"></div></div>
+          <div style="font-size:0.88rem; font-weight:bold; margin-top:6px;">HP: <span id="battle-enemy-hp">0 / 0</span></div>
+        </div>
+      </div>
+
+      <!-- コマンドボタン群 -->
+      <div class="cmd-grid">
+        <button id="cmd-shoot" class="btn-blue" type="button">🔫 通常射撃</button>
+        <button id="cmd-charge" class="btn-yellow" type="button">⚡ 星霊剣技（タメ）</button>
+        <button id="cmd-guard" class="btn-gray" type="button">🛡️ 防御・回避</button>
+        <button id="cmd-aid" class="btn-green" type="button">🌿 応急処置</button>
+        <button id="cmd-potion" class="btn-orange" type="button">🧪 回復晶 (<span id="battle-potion-count">0</span>)</button>
+        <button id="cmd-ultimate" class="btn-purple" type="button" disabled>★ 星霊解放術 (<span id="cmd-ult-pct">0</span>%)</button>
+      </div>
+      <div id="battle-skill-buttons" class="row-flex" style="margin-top:8px;"></div>
+      <div style="text-align:right; margin-top:8px;">
+        <span id="battle-timer-badge" class="badge" style="display:none; margin-right:8px;">⏱️ <b id="battle-timer">00:00.0</b></span>
+        <button id="btn-battle-retreat" class="btn-dark" style="font-size:0.78rem; padding:5px 10px;" type="button">🏳️ 撤退する</button>
+      </div>
+    </div>
+
+    <div id="battle-log" class="log-box"></div>
+  </section>
+     <div id="battle-log" class="log-box"></div>
+  </section>
+</div>
+
+<script>
+// ==========================================
+// 1. サウンドエンジン（Web Audio API）
+// ==========================================
+const SoundFX = {
+  ctx: null,
+  enabled: true,
+  init() {
+    if (!this.ctx) {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (AudioCtx) this.ctx = new AudioCtx();
+    }
+    if (this.ctx && this.ctx.state === 'suspended') {
+      this.ctx.resume();
+    }
+  },
+  playTone(freq, type, duration, vol = 0.12, slideFreq = null) {
+    if (!this.enabled) return;
+    this.init();
+    if (!this.ctx) return;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+    if (slideFreq) {
+      osc.frequency.exponentialRampToValueAtTime(slideFreq, this.ctx.currentTime + duration);
+    }
+    gain.gain.setValueAtTime(vol, this.ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + duration);
+    osc.connect(gain);
+    gain.connect(this.ctx.destination);
+    osc.start();
+    osc.stop(this.ctx.currentTime + duration);
+  },
+  click()   { this.playTone(660, 'sine', 0.08, 0.08); },
+  shoot()   { this.playTone(520, 'sawtooth', 0.15, 0.10, 140); },
+  hit()     { this.playTone(160, 'square', 0.18, 0.14, 55); },
+  heal()    {
+    this.playTone(523, 'sine', 0.12, 0.10);
+    setTimeout(() => this.playTone(659, 'sine', 0.18, 0.10), 80);
+  },
+  levelUp() {
+    const notes = new Array(523.25, 659.25, 783.99, 1046.50);
+    notes.forEach((n, i) => setTimeout(() => this.playTone(n, 'triangle', 0.2, 0.12), i * 85));
+  },
+  gacha()   {
+    for (let i = 0; i < 6; i++) {
+      setTimeout(() => this.playTone(400 + i * 110, 'sine', 0.1, 0.09), i * 60);
+    }
+  },
+  win()     {
+    const notes = new Array(523.25, 659.25, 783.99, 659.25, 1046.50);
+    notes.forEach((n, i) => setTimeout(() => this.playTone(n, 'square', 0.22, 0.09), i * 110));
+  }
+};
+
+// ==========================================
+// 2. 7元素・星霊マスターデータ
+// ==========================================
+const ELEMENTS = {
+  wind:  { id: 'wind',  name: '疾風星霊', icon: '🌪️', color: '#34d399', skillName: 'シルフィード・テンペスト', desc: '全体風撃＋次ターン完全回避', towerName: '風神ゼピュロスの巨塔', r50: 'w_wind50',  r100: 'b_wind100' },
+  water: { id: 'water', name: '蒼海星霊', icon: '💧', color: '#38bdf8', skillName: 'ネプチューン・デルージュ', desc: '全体水撃＋敵攻撃力30%低下', towerName: '海神オケアノスの巨塔', r50: 'w_water50', r100: 'b_water100' },
+  fire:  { id: 'fire',  name: '赫炎星霊', icon: '🔥', color: '#f87171', skillName: 'プロメテウス・フレア',     desc: '敵全体へ超高火力熱量爆撃', towerName: '焔神イグニスの巨塔',   r50: 'w_fire50',  r100: 'b_fire100' },
+  ice:   { id: 'ice',   name: '氷晶星霊', icon: '❄️', color: '#93c5fd', skillName: 'スカジ・コキュートス',     desc: '全体氷撃＋敵を1ターン凍結', towerName: '氷神ボレアスの巨塔',   r50: 'w_ice50',   r100: 'b_ice100' },
+  steel: { id: 'steel', name: '天鋼星霊', icon: '⚙️', color: '#cbd5e1', skillName: 'ヴァルカン・ファランクス', desc: '全体鋼撃＋戦闘中防御+15',   towerName: '鍛冶神ヘパイストスの巨塔', r50: 'w_steel50', r100: 'b_steel100' },
+  dark:  { id: 'dark',  name: '冥府星霊', icon: '🌑', color: '#c084fc', skillName: 'エレボス・エクリプス',     desc: '全体闇撃＋敵の次攻撃を封殺', towerName: '冥神タルタロスの巨塔', r50: 'w_dark50',  r100: 'b_dark100' },
+  light: { id: 'light', name: '暁光星霊', icon: '✨', color: '#fde047', skillName: 'アポロン・ソラリス',       desc: '全体光撃＋自軍HP25%回復',   towerName: '太陽神ヘリオスの巨塔', r50: 'w_light50', r100: 'b_light100' }
+};
+
+// ==========================================
+// 3. 武装・限定弾丸・機体マスターデータ
+// ==========================================
+const WEAPONS_MASTER = {
+  w_scout_wing:    { id: 'w_scout_wing',    name: '[N] ヘルメス推進翼',         atk: 12, spd: 8,  limited: false },
+  w_titan_cannon:  { id: 'w_titan_cannon',  name: '[R] ティターン重粒子砲',     atk: 24, spd: -2, limited: false },
+  w_gemini_fang:   { id: 'w_gemini_fang',   name: '[SR] ジェミニ双星刃',        atk: 36, spd: 12, limited: false },
+  w_gungnir_lance: { id: 'w_gungnir_lance', name: '[SSR] 神槍グングニル砲',     atk: 56, spd: 16, limited: false },
+  w_wind50:  { id: 'w_wind50',  name: '[限定SR] ゼピュロスの天翼',     atk: 44, spd: 28, limited: true },
+  w_water50: { id: 'w_water50', name: '[限定SR] オケアノスの潮流砲',   atk: 50, spd: 14, limited: true },
+  w_fire50:  { id: 'w_fire50',  name: '[限定SR] イグニスの太陽炉',     atk: 66, spd: 10, limited: true },
+  w_ice50:   { id: 'w_ice50',   name: '[限定SR] ボレアスの絶対零度砲', atk: 52, spd: 16, limited: true },
+  w_steel50: { id: 'w_steel50', name: '[限定SR] ヘパイストスの神鉄槌', atk: 60, spd: 8,  limited: true },
+  w_dark50:  { id: 'w_dark50',  name: '[限定SR] タルタロスの深淵翼',   atk: 62, spd: 18, limited: true },
+  w_light50: { id: 'w_light50', name: '[限定SR] ヘリオスの暁光剣',     atk: 56, spd: 20, limited: true }
+};
+
+const BULLETS_MASTER = {
+  b_standard: { id: 'b_standard', name: '標準星屑弾 (+0)',             atk: 0,  cost: 0,    limited: false },
+  b_pierce:   { id: 'b_pierce',   name: '貫通オリハルコン弾 (+15)',   atk: 15, cost: 1000, limited: false },
+  b_nova:     { id: 'b_nova',     name: '炸裂スーパーノヴァ弾 (+32)', atk: 32, cost: 3000, limited: false },
+  b_wind100:  { id: 'b_wind100',  name: '[限定UR] 暴風神の真空弾 (+65)',   atk: 65, cost: 0, limited: true },
+  b_water100: { id: 'b_water100', name: '[限定UR] 蒼海竜の渦潮弾 (+65)',   atk: 65, cost: 0, limited: true },
+  b_fire100:  { id: 'b_fire100',  name: '[限定UR] 業火の不死鳥弾 (+82)',   atk: 82, cost: 0, limited: true },
+  b_ice100:   { id: 'b_ice100',   name: '[限定UR] 氷帝の永久凍土弾 (+68)', atk: 68, cost: 0, limited: true },
+  b_steel100: { id: 'b_steel100', name: '[限定UR] 皇鋼の貫通神弾 (+74)',   atk: 74, cost: 0, limited: true },
+  b_dark100:  { id: 'b_dark100',  name: '[限定UR] 虚無の星喰らい弾 (+76)', atk: 76, cost: 0, limited: true },
+  b_light100: { id: 'b_light100', name: '[限定UR] 創世の閃光神弾 (+72)',   atk: 72, cost: 0, limited: true }
+};
+
+const UNITS_MASTER = new Array(
+  { id: 'valkyrie_zero', name: 'ヴァルキリー・ゼロ',   element: 'wind',  baseHp: 185, baseAtk: 46, baseDef: 20, baseSpd: 36 },
+  { id: 'seraphim_wing', name: 'セラフィム・ウイング', element: 'steel', baseHp: 165, baseAtk: 56, baseDef: 18, baseSpd: 46 },
+  { id: 'fenrir_fang',   name: 'フェンリル・ファング', element: 'fire',  baseHp: 160, baseAtk: 62, baseDef: 15, baseSpd: 32 }
+);
+
+// ==========================================
+// 4. 分岐スキルツリー ＆ 称号マスターデータ
+// ==========================================
+const SKILL_TREES = {
+  attack: {
+    name: '⚔️ 天狼・攻撃ルート（A/B分岐）',
+    nodes: new Array(
+      { id: 'atk_1',  name: '星導照準システム',   desc: '攻撃 +8',               cost: 1, req: null, bonus: { atk: 8 } },
+      { id: 'atk_2',  name: '軌道予測アーク',     desc: '攻撃 +15',              cost: 1, req: 'atk_1', bonus: { atk: 15 } },
+      { id: 'atk_3a', name: '【A分岐】オリオン重砲', desc: '攻撃 +28',              cost: 2, req: 'atk_2', exclusive: 'atk_3b', bonus: { atk: 28 } },
+      { id: 'atk_3b', name: '【B分岐】天狼の連閃',   desc: '攻撃 +18 / 機動 +12',   cost: 2, req: 'atk_2', exclusive: 'atk_3a', bonus: { atk: 18, spd: 12 } },
+      { id: 'atk_4',  name: '【極意】メテオ・レクイエム', desc: '攻撃 +45 / 機動 +15', cost: 3, reqAny: new Array('atk_3a', 'atk_3b'), bonus: { atk: 45, spd: 15 } }
+    )
+  },
+  armor: {
+    name: '🛡️ 聖盾・装甲ルート（A/B分岐）',
+    nodes: new Array(
+      { id: 'arm_1',  name: '星晶合金フレーム',     desc: 'HP +40 / 防御 +4',      cost: 1, req: null, bonus: { hp: 40, def: 4 } },
+      { id: 'arm_2',  name: 'アイギス位相障壁',     desc: 'HP +80 / 防御 +8',      cost: 1, req: 'arm_1', bonus: { hp: 80, def: 8 } },
+      { id: 'arm_3a', name: '【A分岐】不落の城塞殻', desc: 'HP +150 / 防御 +16',    cost: 2, req: 'arm_2', exclusive: 'arm_3b', bonus: { hp: 150, def: 16 } },
+      { id: 'arm_3b', name: '【B分岐】星霊再生炉',   desc: 'HP +100 / 毎ターンHP5%回復', cost: 2, req: 'arm_2', exclusive: 'arm_3a', bonus: { hp: 100, regen: 0.05 } },
+      { id: 'arm_4',  name: '【極意】アヴァロン結界', desc: 'HP +250 / 防御 +25',    cost: 3, reqAny: new Array('arm_3a', 'arm_3b'), bonus: { hp: 250, def: 25 } }
+    )
+  },
+  speed: {
+    name: '💨 疾風・機動ルート（A/B分岐）',
+    nodes: new Array(
+      { id: 'spd_1',  name: 'ヘルメス補助翼',       desc: '機動 +8',               cost: 1, req: null, bonus: { spd: 8 } },
+      { id: 'spd_2',  name: '星間慣性制御',         desc: '機動 +15',              cost: 1, req: 'spd_1', bonus: { spd: 15 } },
+      { id: 'spd_3a', name: '【A分岐】黄金の星探知', desc: '機動 +18 / 資金獲得 +25%', cost: 2, req: 'spd_2', exclusive: 'spd_3b', bonus: { spd: 18, colMult: 0.25 } },
+      { id: 'spd_3b', name: '【B分岐】アカシック解析', desc: '機動 +18 / EXP獲得 +25%',  cost: 2, req: 'spd_2', exclusive: 'spd_3a', bonus: { spd: 18, expMult: 0.25 } },
+      { id: 'spd_4',  name: '【極意】クロノス・シフト', desc: '機動 +35 / 資金+15% / EXP+15%', cost: 3, reqAny: new Array('spd_3a', 'spd_3b'), bonus: { spd: 35, colMult: 0.15, expMult: 0.15 } }
+    )
+  }
+};
+
+const TITLES_MASTER = new Array(
+  { id: 'beginner',    name: '星見の旅人',       desc: '初期から所持している冒険者の証',               bonusText: '攻撃 +5 / HP +20',                   bonus: { atk: 5, hp: 20 } },
+  { id: 'tower_50',    name: '螺旋塔の登頂者',   desc: '星屑の螺旋塔 第50層に到達する',                bonusText: '攻撃 +20 / 防御 +10',                bonus: { atk: 20, def: 10 } },
+  { id: 'tower_100',   name: '星天の制覇者',     desc: '星屑の螺旋塔 第100層を制覇する',               bonusText: '全能力UP (HP+150/攻+45/防+20/機+20)', bonus: { hp: 150, atk: 45, def: 20, spd: 20 } },
+  { id: 'speed_star',  name: '光速の流星騎士',   desc: '螺旋塔100層を30秒以内で撃破する',             bonusText: '機動 +40 / 攻撃 +25',                bonus: { spd: 40, atk: 25 } },
+  { id: 'elem_master', name: '七星霊の継承者',   desc: 'いずれかの元素の巨塔 第100層を制覇する',       bonusText: '攻撃 +60 / HP +200',                 bonus: { atk: 60, hp: 200 } },
+  { id: 'casino_king', name: '星屑の豪運王',     desc: '星屑カジノ等で所持金 10,000 St を達成する',    bonusText: '資金獲得 +35%',                      bonus: { colMult: 0.35 } }
+);
+// ==========================================
+// 5. セーブ＆ロード ＆ 実績判定
+// ==========================================
+const SAVE_KEY = 'astral_chronicle_save_v3';
+
+function getDefaultState() {
+  return {
+    st: 500,
+    sp: 6,
+    potions: 3,
+        maxNormalFloor: 1,
+    normal100Cleared: false,
+    lastFreeGachaDate: '',
+    gachaCount: 0,
+    soundEnabled: true,
+    units: {
+      valkyrie_zero: { lv: 1, exp: 0, active: true,  weapon: 'w_scout_wing', bullet: 'b_standard' },
+      seraphim_wing: { lv: 1, exp: 0, active: true,  weapon: 'w_scout_wing', bullet: 'b_standard' },
+      fenrir_fang:   { lv: 1, exp: 0, active: false, weapon: 'w_scout_wing', bullet: 'b_standard' }
+    },
+    weapons: { w_scout_wing: 1 },
+    bullets: new Array('b_standard'),
+    elements: {
+      wind:  { unlocked: true,  lv: 1, equipped: true },
+      water: { unlocked: false, lv: 0, equipped: false },
+      fire:  { unlocked: false, lv: 0, equipped: false },
+      ice:   { unlocked: true,  lv: 1, equipped: true },
+      steel: { unlocked: false, lv: 0, equipped: false },
+      dark:  { unlocked: false, lv: 0, equipped: false },
+      light: { unlocked: false, lv: 0, equipped: false }
+    },
+    learnedSkills: new Array(),
+    elementTowers: {
+      wind:  { maxFloor: 1, r50: false, r100: false },
+      water: { maxFloor: 1, r50: false, r100: false },
+      fire:  { maxFloor: 1, r50: false, r100: false },
+      ice:   { maxFloor: 1, r50: false, r100: false },
+      steel: { maxFloor: 1, r50: false, r100: false },
+      dark:  { maxFloor: 1, r50: false, r100: false },
+      light: { maxFloor: 1, r50: false, r100: false }
+    },
+    titles: {
+      unlocked: new Array('beginner'),
+      equipped: 'beginner'
+    },
+    normalRecords: new Array()
+  };
+}
+
+let state = loadGame();
+
+function loadGame() {
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (!raw) return getDefaultState();
+    return Object.assign(getDefaultState(), JSON.parse(raw));
+  } catch (e) {
+    return getDefaultState();
+  }
+}
+
+function saveGame() {
+  localStorage.setItem(SAVE_KEY, JSON.stringify(state));
+}
+
+function checkUnlocks() {
+  const grant = (id) => {
+    if (!state.titles.unlocked.includes(id)) {
+      state.titles.unlocked.push(id);
+      const t = TITLES_MASTER.find(x => x.id === id);
+      if (t) alert(`🏅 新たな称号を獲得しました！\n【${t.name}】\n効果: ${t.bonusText}`);
+    }
+  };
+  if (state.maxNormalFloor >= 50) grant('tower_50');
+  if (state.maxNormalFloor >= 100) grant('tower_100');
+  if (state.st >= 10000) grant('casino_king');
+  if (Object.values(state.elementTowers).some(t => t.maxFloor >= 100)) grant('elem_master');
+  if (state.normalRecords.some(r => r.timeMs <= 30000)) grant('speed_star');
+}
+// ==========================================
+// 6. 総合ステータス計算 ＆ 画面遷移
+// ==========================================
+function calcUnitStats(unitId) {
+  const m = UNITS_MASTER.find(u => u.id === unitId);
+  const u = state.units[unitId];
+  const w = WEAPONS_MASTER[u.weapon] || WEAPONS_MASTER.w_scout_wing;
+  const wLv = state.weapons[u.weapon] || 1;
+  const b = BULLETS_MASTER[u.bullet] || BULLETS_MASTER.b_standard;
+
+  const lvScale = 1 + (u.lv - 1) * 0.14;
+  return {
+    hp:  Math.floor(m.baseHp * lvScale),
+    atk: Math.floor(m.baseAtk * lvScale + w.atk * (1 + (wLv - 1) * 0.2) + b.atk),
+    def: Math.floor(m.baseDef * lvScale),
+    spd: Math.floor(m.baseSpd * lvScale + w.spd)
+  };
+}
+
+function calcPartyStats() {
+  const total = { hp: 0, atk: 0, def: 0, spd: 0, regen: 0, colMult: 1, expMult: 1 };
+
+  Object.keys(state.units).forEach(id => {
+    if (state.units[id].active) {
+      const s = calcUnitStats(id);
+      total.hp  += s.hp;
+      total.atk += s.atk;
+      total.def += s.def;
+      total.spd += s.spd;
+    }
+  });
+
+  Object.values(SKILL_TREES).forEach(tree => {
+    tree.nodes.forEach(node => {
+      if (state.learnedSkills.includes(node.id) && node.bonus) {
+        total.hp      += node.bonus.hp || 0;
+        total.atk     += node.bonus.atk || 0;
+        total.def     += node.bonus.def || 0;
+        total.spd     += node.bonus.spd || 0;
+        total.regen   += node.bonus.regen || 0;
+        total.colMult += node.bonus.colMult || 0;
+        total.expMult += node.bonus.expMult || 0;
+      }
+    });
+  });
+
+  const eqTitle = TITLES_MASTER.find(t => t.id === state.titles.equipped);
+  if (eqTitle && eqTitle.bonus) {
+    total.hp      += eqTitle.bonus.hp || 0;
+    total.atk     += eqTitle.bonus.atk || 0;
+    total.def     += eqTitle.bonus.def || 0;
+    total.spd     += eqTitle.bonus.spd || 0;
+    total.colMult += eqTitle.bonus.colMult || 0;
+  }
+
+  return total;
+}
+
+function formatTime(ms) {
+  const totalSec = Math.floor(ms / 1000);
+  const min = String(Math.floor(totalSec / 60)).padStart(2, '0');
+  const sec = String(totalSec % 60).padStart(2, '0');
+  const tenth = Math.floor((ms % 1000) / 100);
+  return `${min}:${sec}.${tenth}`;
+}
+
+function switchScreen(screenName) {
+  SoundFX.click();
+  document.querySelectorAll('.screen').forEach(el => el.classList.remove('active'));
+  const target = document.getElementById('screen-' + screenName);
+  if (target) target.classList.add('active');
+  renderAll();
+}
+// ==========================================
+// 7. メインロビー描画 ＆ ガチャ処理
+// ==========================================
+function renderLobby() {
+  SoundFX.enabled = state.soundEnabled;
+  document.getElementById('btn-sound-toggle').textContent = state.soundEnabled ? '🔊 音ON' : '🔇 音OFF';
+  document.getElementById('stat-max-floor').textContent = state.maxNormalFloor;
+  document.getElementById('stat-st').textContent = state.st;
+  document.getElementById('stat-sp').textContent = state.sp;
+  document.getElementById('stat-potion').textContent = state.potions;
+
+  const eqTitle = TITLES_MASTER.find(t => t.id === state.titles.equipped);
+  document.getElementById('lobby-title-badge').textContent = eqTitle ? eqTitle.name : '星見の旅人';
+
+  const towerSel = document.getElementById('select-tower-floor');
+  const prevVal = towerSel.value;
+  towerSel.innerHTML = '';
+  const elemKeys = Object.keys(ELEMENTS);
+  for (let f = 1; f <= state.maxNormalFloor; f++) {
+    const el = ELEMENTS[elemKeys[(f - 1) % elemKeys.length]];
+    const tier = Math.floor((f - 1) / 10) + 1;
+    const opt = document.createElement('option');
+    opt.value = f;
+    opt.textContent = `第${f}層 [${el.icon}${el.name}] (強化Lv.${tier})`;
+    towerSel.appendChild(opt);
+  }
+  towerSel.value = prevVal && Number(prevVal) <= state.maxNormalFloor ? prevVal : state.maxNormalFloor;
+
+  if (state.normalRecords.length > 0) {
+    const best = [...state.normalRecords].sort((a, b) => a.timeMs - b.timeMs)[0];
+    document.getElementById('lobby-best-time').textContent = `🏆 100層最速タイム: ${formatTime(best.timeMs)} (${best.date})`;
+  } else {
+    document.getElementById('lobby-best-time').textContent = `🏆 100層最速タイム: 未記録（第100層撃破で番付に登録！）`;
+  }
+
+  // 7元素の巨塔（エンドコンテンツ封印システム付き）
+  const etContainer = document.getElementById('element-tower-list');
+  etContainer.innerHTML = '';
+
+  if (!state.normal100Cleared) {
+    etContainer.style.display = 'block';
+    etContainer.innerHTML = `
+      <div class="skill-node locked" style="text-align:center; padding:20px; border-color:#475569;">
+        <div style="font-size:1.1rem; font-weight:bold; color:#94a3b8; margin-bottom:6px;">
+          🔒 【エンドコンテンツ】7元素の巨塔は封印されています
+        </div>
+        <div style="font-size:0.85rem; color:var(--text-muted);">
+          解放条件：<b>星屑の螺旋塔 第100層</b> を制覇する（現在到達: ${state.maxNormalFloor}/100層）
+        </div>
+      </div>
+    `;
+  } else {
+    etContainer.style.display = 'grid';
+    Object.values(ELEMENTS).forEach(el => {
+      const prog = state.elementTowers[el.id];
+      const r50Badge = prog.r50 ? '✅50層報酬済' : '🎁50層:限定武装';
+      const r100Badge = prog.r100 ? '✅100層報酬済' : '👑100層:限定弾丸';
+
+      const card = document.createElement('div');
+      card.className = 'skill-node';
+      card.style.borderColor = el.color;
+
+      const sel = document.createElement('select');
+      sel.id = 'sel-et-' + el.id;
+      sel.style.cssText = 'flex:1; padding:4px; font-size:0.78rem;';
+      for (let i = 1; i <= prog.maxFloor; i++) {
+        const o = document.createElement('option');
+        o.value = i;
+        o.textContent = `第${i}層`;
+        if (i === prog.maxFloor) o.selected = true;
+        sel.appendChild(o);
+      }
+
+      const btn = document.createElement('button');
+      btn.className = 'btn-blue';
+      btn.type = 'button';
+      btn.style.cssText = 'padding:4px 10px; font-size:0.78rem;';
+      btn.textContent = '挑戦';
+      btn.addEventListener('click', () => startElementTower(el.id));
+
+      const row = document.createElement('div');
+      row.style.cssText = 'display:flex; gap:6px; margin-top:6px;';
+      row.appendChild(sel);
+      row.appendChild(btn);
+
+      card.innerHTML = `
+        <div style="font-weight:bold; color:${el.color}; margin-bottom:4px;">${el.icon} ${el.towerName}</div>
+        <div style="font-size:0.78rem; color:var(--text-muted);">到達: <b>${prog.maxFloor}</b> / 100層<br>${r50Badge} / ${r100Badge}</div>
+      `;
+      card.appendChild(row);
+      etContainer.appendChild(card);
+    });
+  }
+
+  const today = new Date().toDateString();
+  const canFree = state.lastFreeGachaDate !== today;
+  document.getElementById('btn-free-gacha').disabled = !canFree;
+  document.getElementById('gacha-status-text').textContent = canFree ? '本日分：未実施（1日1回無料）' : '本日分：受取済み（明日また召喚できます）';
+}
+
+function executeGacha() {
+  SoundFX.gacha();
+  state.gachaCount++;
+  const pool = new Array('w_scout_wing', 'w_titan_cannon', 'w_gemini_fang', 'w_gungnir_lance');
+  const weights = new Array(50, 30, 15, 5);
+  let r = Math.random() * 100;
+  let chosen = pool[0];
+  for (let i = 0; i < pool.length; i++) {
+    if (r < weights[i]) { chosen = pool[i]; break; }
+    r -= weights[i];
+  }
+
+  state.weapons[chosen] = (state.weapons[chosen] || 0) + 1;
+  const wData = WEAPONS_MASTER[chosen];
+  const lv = state.weapons[chosen];
+
+  const box = document.getElementById('gacha-result-box');
+  box.classList.remove('anim-gacha');
+  void box.offsetWidth;
+  box.classList.add('anim-gacha');
+  box.innerHTML = `<span style="color:var(--accent-yellow);">✨ 召喚成功: ${wData.name} (改造Lv.${lv})！</span>`;
+
+  checkUnlocks();
+  saveGame();
+  renderLobby();
+}
+
+// ==========================================
+// 8. 格納庫・部隊編成 描画処理
+// ==========================================
+function renderHangar() {
+  const party = calcPartyStats();
+  const activeNames = UNITS_MASTER.filter(m => state.units[m.id].active).map(m => m.name).join(' ＆ ') || 'なし';
+  document.getElementById('hangar-party-summary').innerHTML =
+    `現在の出撃部隊（最大2機）: <b>${activeNames}</b><br>部隊合計ステ ▶ HP: ${party.hp} / 攻撃: ${party.atk} / 防御: ${party.def} / 機動: ${party.spd}`;
+
+  const grid = document.getElementById('hangar-units-grid');
+  grid.innerHTML = '';
+
+  UNITS_MASTER.forEach(m => {
+    const u = state.units[m.id];
+    const el = ELEMENTS[m.element];
+    const st = calcUnitStats(m.id);
+    const nextExp = u.lv * 50;
+
+    const card = document.createElement('div');
+    card.className = 'card';
+    card.innerHTML = `
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+        <span class="badge" style="background:${u.active ? '#16a34a' : '#0284c7'}; color:#fff;">${u.active ? '出撃中' : '待機中'}</span>
+        <b>${m.name}</b>
+      </div>
+      <div style="font-size:0.84rem; color:var(--text-muted); margin-bottom:8px;">
+        属性: ${el.icon}${el.name} / Lv.${u.lv} (EXP: ${u.exp}/${nextExp})<br>
+        HP:${st.hp} / 攻:${st.atk} / 防:${st.def} / 機:${st.spd}
+      </div>
+      <div style="font-size:0.8rem;">🔧 改造武装装備:</div>
+    `;
+
+    const wSel = document.createElement('select');
+    wSel.style.cssText = 'width:100%; margin:4px 0 8px;';
+    Object.keys(state.weapons).forEach(wId => {
+      const wm = WEAPONS_MASTER[wId];
+      if (!wm) return;
+      const opt = document.createElement('option');
+      opt.value = wId;
+      opt.textContent = `${wm.name} Lv.${state.weapons[wId]}`;
+      if (u.weapon === wId) opt.selected = true;
+      wSel.appendChild(opt);
+    });
+    wSel.addEventListener('change', (e) => {
+      SoundFX.click();
+      state.units[m.id].weapon = e.target.value;
+      saveGame();
+      renderHangar();
+    });
+    card.appendChild(wSel);
+
+    const bLabel = document.createElement('div');
+    bLabel.style.fontSize = '0.8rem';
+    bLabel.textContent = '🔫 星霊弾丸換装:';
+    card.appendChild(bLabel);
+
+    const bSel = document.createElement('select');
+    bSel.style.cssText = 'width:100%; margin:4px 0 12px;';
+    Object.values(BULLETS_MASTER).forEach(bm => {
+      const owned = state.bullets.includes(bm.id);
+      if (bm.limited && !owned) return;
+      const opt = document.createElement('option');
+      opt.value = bm.id;
+      opt.textContent = owned ? bm.name : `${bm.name} [未購入: ${bm.cost}St]`;
+      if (u.bullet === bm.id) opt.selected = true;
+      bSel.appendChild(opt);
+    });
+    bSel.addEventListener('change', (e) => {
+      const bulletId = e.target.value;
+      const bm = BULLETS_MASTER[bulletId];
+      if (!state.bullets.includes(bulletId)) {
+        if (state.st < bm.cost) { alert(`資金が足りません！必要: ${bm.cost} St`); renderHangar(); return; }
+        if (!confirm(`${bm.name} を ${bm.cost} St で購入して装備しますか？`)) { renderHangar(); return; }
+        state.st -= bm.cost;
+        state.bullets.push(bulletId);
+        SoundFX.levelUp();
+      } else {
+        SoundFX.click();
+      }
+      state.units[m.id].bullet = bulletId;
+      saveGame();
+      renderHangar();
+    });
+    card.appendChild(bSel);
+
+    const actBtn = document.createElement('button');
+    actBtn.className = u.active ? 'btn-gray' : 'btn-blue';
+    actBtn.type = 'button';
+    actBtn.style.width = '100%';
+    actBtn.textContent = u.active ? '部隊から外す' : '部隊に編成する';
+    actBtn.addEventListener('click', () => {
+      SoundFX.click();
+      if (u.active) {
+        if (Object.values(state.units).filter(x => x.active).length <= 1) { alert('最低1機は編成が必要です！'); return; }
+        u.active = false;
+      } else {
+        if (Object.values(state.units).filter(x => x.active).length >= 2) { alert('出撃は最大2機までです！'); return; }
+        u.active = true;
+      }
+      saveGame();
+      renderHangar();
+    });
+    card.appendChild(actBtn);
+    grid.appendChild(card);
+  });
+}
+
+// ==========================================
+// 9. 星霊術 ＆ 分岐スキルツリー 描画処理
+// ==========================================
+function renderSkillScreen() {
+  document.getElementById('skill-sp-display').textContent = state.sp;
+
+  const elGrid = document.getElementById('skill-elements-grid');
+  elGrid.innerHTML = '';
+  Object.values(ELEMENTS).forEach(el => {
+    const st = state.elements[el.id];
+    const upCost = st.lv + 1;
+    const node = document.createElement('div');
+    node.className = 'skill-node' + (st.equipped ? ' learned' : '');
+    node.innerHTML = `
+      <div style="font-weight:bold; color:${el.color};">${el.icon} ${el.name}：${el.skillName} ${st.equipped ? '<span class="badge" style="background:#16a34a;color:#fff;">装備中</span>' : ''}</div>
+      <div style="font-size:0.8rem; color:var(--text-muted); margin:4px 0;">${el.desc}</div>
+    `;
+
+    if (!st.unlocked) {
+      const btn = document.createElement('button');
+      btn.className = 'btn-yellow';
+      btn.type = 'button';
+      btn.textContent = '✨ 解放する (SP 1)';
+      btn.addEventListener('click', () => {
+        if (state.sp < 1) { alert('SPが足りません！'); return; }
+        SoundFX.levelUp();
+        state.sp -= 1;
+        st.unlocked = true;
+        st.lv = 1;
+        if (Object.values(state.elements).filter(e => e.equipped).length < 2) st.equipped = true;
+        saveGame();
+        renderSkillScreen();
+      });
+      node.appendChild(btn);
+    } else {
+      const info = document.createElement('div');
+      info.style.cssText = 'font-size:0.8rem; color:var(--accent-yellow); margin:4px 0;';
+      info.textContent = `星霊術Lv: ${st.lv} / 5 (威力+${(st.lv - 1) * 25}%)`;
+      node.appendChild(info);
+
+      const btnRow = document.createElement('div');
+      btnRow.className = 'row-flex';
+
+      const eqBtn = document.createElement('button');
+      eqBtn.className = 'btn-gray';
+      eqBtn.type = 'button';
+      eqBtn.textContent = st.equipped ? '外す' : '装備する';
+      eqBtn.addEventListener('click', () => {
+        SoundFX.click();
+        if (st.equipped) {
+          st.equipped = false;
+        } else {
+          if (Object.values(state.elements).filter(e => e.equipped).length >= 2) { alert('最大2つまで装備できます！'); return; }
+          st.equipped = true;
+        }
+        saveGame();
+        renderSkillScreen();
+      });
+      btnRow.appendChild(eqBtn);
+
+      if (st.lv < 5) {
+        const upBtn = document.createElement('button');
+        upBtn.className = 'btn-purple';
+        upBtn.type = 'button';
+        upBtn.textContent = `⬆️ Lv.${st.lv + 1}強化 (SP ${upCost})`;
+        upBtn.addEventListener('click', () => {
+          if (state.sp < upCost) { alert(`SPが足りません！必要SP: ${upCost}`); return; }
+          SoundFX.levelUp();
+          state.sp -= upCost;
+          st.lv++;
+          saveGame();
+          renderSkillScreen();
+        });
+        btnRow.appendChild(upBtn);
+      }
+      node.appendChild(btnRow);
+    }
+    elGrid.appendChild(node);
+  });
+
+  const trGrid = document.getElementById('skill-trees-grid');
+  trGrid.innerHTML = '';
+  Object.values(SKILL_TREES).forEach(tree => {
+    const col = document.createElement('div');
+    col.innerHTML = `<div style="font-weight:bold; margin-bottom:8px;">${tree.name}</div>`;
+    tree.nodes.forEach(n => {
+      const learned = state.learnedSkills.includes(n.id);
+      const lockedByEx = n.exclusive && state.learnedSkills.includes(n.exclusive);
+      const reqOk = (!n.req || state.learnedSkills.includes(n.req)) && (!n.reqAny || n.reqAny.some(r => state.learnedSkills.includes(r)));
+
+      const div = document.createElement('div');
+      div.className = 'skill-node' + (learned ? ' learned' : (lockedByEx || !reqOk ? ' locked' : ''));
+      div.innerHTML = `
+        <div style="font-weight:bold; font-size:0.88rem;">${n.name}</div>
+        <div style="font-size:0.8rem; color:var(--text-muted); margin:3px 0 6px;">${n.desc}</div>
+      `;
+      if (learned) {
+        div.innerHTML += `<span class="badge" style="background:#16a34a;color:#fff;">習得済</span>`;
+      } else if (lockedByEx) {
+        div.innerHTML += `<span class="badge">別ルート選択済</span>`;
+      } else if (reqOk) {
+        const lBtn = document.createElement('button');
+        lBtn.className = 'btn-blue';
+        lBtn.type = 'button';
+        lBtn.textContent = `習得 (SP ${n.cost})`;
+        lBtn.addEventListener('click', () => {
+          if (state.sp < n.cost) { alert(`SPが足りません！必要SP: ${n.cost}`); return; }
+          SoundFX.levelUp();
+          state.sp -= n.cost;
+          state.learnedSkills.push(n.id);
+          saveGame();
+          renderSkillScreen();
+        });
+        div.appendChild(lBtn);
+      } else {
+        div.innerHTML += `<span class="badge">前提未習得</span>`;
+      }
+      col.appendChild(div);
+    });
+    trGrid.appendChild(col);
+  });
+}
+// ==========================================
+// 10. 称号・100層番付 ＆ 星屑カジノ（模擬戦予想）
+// ==========================================
+function renderTitlesAndRanking() {
+  const tGrid = document.getElementById('titles-list-grid');
+  tGrid.innerHTML = '';
+  TITLES_MASTER.forEach(t => {
+    const unlocked = state.titles.unlocked.includes(t.id);
+    const equipped = state.titles.equipped === t.id;
+    const div = document.createElement('div');
+    div.className = 'skill-node' + (equipped ? ' learned' : (!unlocked ? ' locked' : ''));
+    div.innerHTML = `
+      <div style="font-weight:bold; color:var(--accent-yellow);">🏅 ${t.name}</div>
+      <div style="font-size:0.8rem; color:var(--text-muted); margin:4px 0;">条件: ${t.desc}</div>
+      <div style="font-size:0.8rem; color:#38bdf8; margin-bottom:8px;">効果: ${t.bonusText}</div>
+    `;
+    if (equipped) {
+      div.innerHTML += `<span class="badge" style="background:#16a34a;color:#fff;">装備中</span>`;
+    } else if (unlocked) {
+      const btn = document.createElement('button');
+      btn.className = 'btn-blue';
+      btn.type = 'button';
+      btn.textContent = 'この称号を装備';
+      btn.addEventListener('click', () => {
+        SoundFX.click();
+        state.titles.equipped = t.id;
+        saveGame();
+        renderTitlesAndRanking();
+      });
+      div.appendChild(btn);
+    } else {
+      div.innerHTML += `<span class="badge">未獲得</span>`;
+    }
+    tGrid.appendChild(div);
+  });
+
+  const npcRecords = new Array(
+    { name: 'アストラル卿',       title: '星天の制覇者',   timeMs: 17800, date: '2026/12/01' },
+    { name: '蒼穹のヴァルキリー', title: '光速の流星騎士', timeMs: 24200, date: '2026/12/10' },
+    { name: '銀翼のイカロス',     title: '螺旋塔の登頂者', timeMs: 35900, date: '2026/12/18' },
+    { name: '星詠みのミア',       title: '星見の旅人',     timeMs: 49500, date: '2026/12/22' }
+  );
+  const allRecs = state.normalRecords.concat(npcRecords).sort((a, b) => a.timeMs - b.timeMs).slice(0, 10);
+  const tbody = document.getElementById('ranking-table-body');
+  tbody.innerHTML = allRecs.map((r, idx) => `
+    <tr style="${r.isPlayer ? 'background:rgba(56,189,248,0.14); font-weight:bold;' : ''}">
+      <td>${idx === 0 ? '🥇 1位' : idx === 1 ? '🥈 2位' : idx === 2 ? '🥉 3位' : (idx + 1) + '位'}</td>
+      <td>${r.name} <span class="title-badge">${r.title}</span></td>
+      <td style="color:var(--accent-yellow);">${formatTime(r.timeMs)}</td>
+      <td>${r.date}</td>
+    </tr>
+  `).join('');
+}
+
+let arenaMatch = null;
+function generateArenaMatch() {
+  const fighters = new Array(
+    { name: '重装機ゴーレム',   power: 110, odds: 1.6 },
+    { name: '疾風機シルフ',     power: 95,  odds: 2.1 },
+    { name: '焔撃機イフリート', power: 105, odds: 1.8 },
+    { name: '氷結機フェンリル', power: 90,  odds: 2.4 },
+    { name: '黄金機アポロン',   power: 120, odds: 1.4 },
+    { name: '影舞機シャドウ',   power: 82,  odds: 2.9 }
+  );
+  const shuffled = fighters.sort(() => Math.random() - 0.5);
+  arenaMatch = { red: shuffled[0], blue: shuffled[1] };
+  const box = document.getElementById('arena-matchup-box');
+  if (box) {
+    box.innerHTML = `
+      <span style="color:#f87171; font-weight:bold;">🔴 ${arenaMatch.red.name}</span> (${arenaMatch.red.odds}倍)<br>VS<br>
+      <span style="color:#38bdf8; font-weight:bold;">🔵 ${arenaMatch.blue.name}</span> (${arenaMatch.blue.odds}倍)
+    `;
+  }
+}
+
+function playArenaBet(side) {
+  if (!arenaMatch) generateArenaMatch();
+  const bet = Number(document.getElementById('arena-bet-amount').value);
+  if (state.st < bet) { alert('所持資金（St）が足りません！'); return; }
+
+  state.st -= bet;
+  const redScore = arenaMatch.red.power * (0.75 + Math.random() * 0.5);
+  const blueScore = arenaMatch.blue.power * (0.75 + Math.random() * 0.5);
+  const winner = redScore >= blueScore ? 'red' : 'blue';
+  const winFighter = arenaMatch[winner];
+
+  const resBox = document.getElementById('arena-result-box');
+  if (winner === side) {
+    const payout = Math.floor(bet * winFighter.odds);
+    state.st += payout;
+    SoundFX.win();
+    resBox.innerHTML = `🎉 勝者: <b>${winFighter.name}</b>！予想的中！配当 <b>+${payout} St</b> 獲得！`;
+  } else {
+    SoundFX.hit();
+    resBox.innerHTML = `💥 勝者: <b>${winFighter.name}</b>…残念ながら予想外れ！`;
+  }
+  checkUnlocks();
+  saveGame();
+  renderCasino();
+  generateArenaMatch();
+}
+// ==========================================
+// 11. 星屑カジノ②（HIGH & LOW）＆ 戦闘開始処理
+// ==========================================
+let hlGame = { active: false, current: 7, bet: 0, streak: 0, prize: 0 };
+
+function renderCasino() {
+  document.getElementById('casino-st-display').textContent = state.st;
+  if (!arenaMatch) generateArenaMatch();
+  document.getElementById('hl-current-card').textContent = hlGame.current;
+  document.getElementById('hl-streak-info').textContent = `連勝数: ${hlGame.streak} / 現在配当: ${hlGame.prize} St`;
+  document.getElementById('hl-start-controls').style.display = hlGame.active ? 'none' : 'flex';
+  document.getElementById('hl-play-controls').style.display = hlGame.active ? 'flex' : 'none';
+}
+
+function startHighLow() {
+  const bet = Number(document.getElementById('hl-bet-amount').value);
+  if (state.st < bet) { alert('所持資金（St）が足りません！'); return; }
+  SoundFX.click();
+  state.st -= bet;
+  hlGame = { active: true, current: Math.floor(Math.random() * 11) + 2, bet: bet, streak: 0, prize: bet };
+  document.getElementById('hl-result-box').textContent = '次の数字は高い？低い？';
+  saveGame();
+  renderCasino();
+}
+
+function guessHighLow(choice) {
+  if (!hlGame.active) return;
+  let nextCard = Math.floor(Math.random() * 13) + 1;
+  while (nextCard === hlGame.current) nextCard = Math.floor(Math.random() * 13) + 1;
+  const isWin = (choice === 'high' && nextCard > hlGame.current) || (choice === 'low' && nextCard < hlGame.current);
+  hlGame.current = nextCard;
+  if (isWin) {
+    SoundFX.levelUp();
+    hlGame.streak++;
+    hlGame.prize = Math.floor(hlGame.prize * 1.6);
+    document.getElementById('hl-result-box').textContent = `✨ 正解！「${nextCard}」！配当が ${hlGame.prize} St に上昇！`;
+  } else {
+    SoundFX.hit();
+    hlGame.active = false;
+    hlGame.prize = 0;
+    document.getElementById('hl-result-box').textContent = `💥 残念！「${nextCard}」でした…配当没収！`;
+  }
+  renderCasino();
+}
+
+function cashoutHighLow() {
+  if (!hlGame.active) return;
+  SoundFX.win();
+  state.st += hlGame.prize;
+  document.getElementById('hl-result-box').textContent = `💰 ${hlGame.prize} St の配当を受け取りました！`;
+  hlGame.active = false;
+  hlGame.prize = 0;
+  checkUnlocks();
+  saveGame();
+  renderCasino();
+}
+
+let battle = null;
+let battleTimerInterval = null;
+
+function startFieldBattle() {
+  const idx = Number(document.getElementById('select-field').value);
+  const areas = new Array(
+    { name: '🌿 翠嵐の草原宙域', bgClass: 'bg-grass',  mult: 1.0, rewardCol: 120,  rewardExp: 35,  elem: 'wind' },
+    { name: '🏜️ 赫炎の砂丘宙域', bgClass: 'bg-desert', mult: 1.8, rewardCol: 280,  rewardExp: 75,  elem: 'fire' },
+    { name: '❄️ 霜冠の峰宙域',   bgClass: 'bg-ice',    mult: 3.0, rewardCol: 550,  rewardExp: 150, elem: 'ice' },
+    { name: '🌌 虚無の星淵宙域', bgClass: 'bg-void',   mult: 5.0, rewardCol: 1100, rewardExp: 320, elem: 'dark' }
+  );
+  const a = areas[idx];
+  initBattle({
+    mode: 'field', title: a.name, bgClass: a.bgClass, floor: 1,
+    element: a.elem, enemyMult: a.mult, rewardCol: a.rewardCol, rewardExp: a.rewardExp
+  });
+}
+
+function startNormalTower() {
+  const floor = Number(document.getElementById('select-tower-floor').value);
+  const elemKeys = Object.keys(ELEMENTS);
+  const elem = elemKeys[(floor - 1) % elemKeys.length];
+  const tier = Math.floor((floor - 1) / 10) + 1;
+  const mult = (1 + (floor - 1) * 0.08) * (1 + (tier - 1) * 0.22);
+
+  initBattle({
+    mode: 'normal_tower',
+    title: `🗼 星屑の螺旋塔 第${floor}層 [${ELEMENTS[elem].icon}${ELEMENTS[elem].name}] (強化Lv.${tier})`,
+    bgClass: 'bg-tower', floor: floor, element: elem, enemyMult: mult,
+    rewardCol: 150 + floor * 25, rewardExp: 40 + floor * 12, useTimer: true
+  });
+}
+
+function startElementTower(elemId) {
+  const floor = Number(document.getElementById('sel-et-' + elemId).value);
+  const el = ELEMENTS[elemId];
+  const tier = Math.floor((floor - 1) / 10) + 1;
+  const mult = (1.3 + (floor - 1) * 0.1) * (1 + (tier - 1) * 0.28);
+
+  initBattle({
+    mode: 'element_tower',
+    title: `${el.icon} ${el.towerName} 第${floor}層 (強化Lv.${tier})`,
+    bgClass: 'bg-tower', floor: floor, element: elemId, enemyMult: mult,
+    rewardCol: 200 + floor * 30, rewardExp: 55 + floor * 15, useTimer: false
+  });
+}
+
+function startPvpMatch() {
+  const room = document.getElementById('pvp-room').value.trim() || '7777';
+  const party = calcPartyStats();
+  initBattle({
+    mode: 'pvp',
+    title: `⚔️ アストラル模擬決闘 [合言葉:${room}] vs 鏡像ライバル機`,
+    bgClass: 'bg-void', floor: 1, element: 'steel',
+    enemyMult: Math.max(1.5, party.atk / 60), rewardCol: 400, rewardExp: 100
+  });
+}
+// ==========================================
+// 12. コマンド＆天候バトル初期化 ＆ ゲージ描画
+// ==========================================
+const WEATHERS = new Array(
+  { id: 'heat',  name: '🔥 灼熱波（熱1.3倍 / 水0.8倍）',   boost: 'fire',  weaken: 'water' },
+  { id: 'gale',  name: '🌪️ 疾風気流（風1.3倍 / 鋼0.8倍）', boost: 'wind',  weaken: 'steel' },
+  { id: 'frost', name: '❄️ 絶対零度（氷1.3倍 / 熱0.8倍）', boost: 'ice',   weaken: 'fire' },
+  { id: 'abyss', name: '🌑 星蝕の闇（闇1.3倍 / 光0.8倍）', boost: 'dark',  weaken: 'light' },
+  { id: 'solar', name: '✨ 聖光の極光（光1.3倍 / 闇0.8倍）', boost: 'light', weaken: 'dark' },
+  { id: 'clear', name: '🌌 星凪の宙域（天候補正なし）',     boost: null,    weaken: null }
+);
+
+function initBattle(cfg) {
+  SoundFX.click();
+  const party = calcPartyStats();
+  const isBossFloor = (cfg.floor % 10 === 0) || cfg.mode === 'pvp';
+  const weather = WEATHERS[Math.floor(Math.random() * WEATHERS.length)];
+
+  const enemyNames = new Array('草原の偵察ドローン', '砂塵の自律機兵', '氷結の守護哨戒機', '星淵の幻影機体');
+  const eName = cfg.mode === 'pvp' ? '鏡像ライバル機'
+              : isBossFloor ? `【守護BOSS】第${cfg.floor}層の星霊巨神`
+              : `${enemyNames[cfg.floor % enemyNames.length]} (Lv.${cfg.floor})`;
+
+   const weakElem = cfg.element && ELEMENTS[cfg.element] ? ELEMENTS[cfg.element] : null;
+  const baseHp = isBossFloor ? 1440 : 420;
+  const baseAtk = isBossFloor ? 114 : 60;
+
+
+  battle = {
+    ...cfg,
+    weather: weather,
+    player: {
+      hp: party.hp, maxHp: party.hp, atk: party.atk, def: party.def, spd: party.spd,
+      regen: party.regen, gauge: 0, charging: false, guarding: false, dodge: false
+    },
+    enemy: {
+      name: eName,
+      weakText: weakElem ? `${weakElem.icon}${weakElem.name}属性（弱点・反発あり）` : '無属性（弱点なし）',
+      hp: Math.floor(baseHp * cfg.enemyMult),
+      maxHp: Math.floor(baseHp * cfg.enemyMult),
+      atk: Math.floor(baseAtk * cfg.enemyMult),
+      isBoss: isBossFloor, debuffAtk: 0, frozen: false
+    },
+    startTime: Date.now(),
+    skillCooldowns: {}
+  };
+
+  const stage = document.getElementById('battle-field-card');
+  stage.className = 'card battle-stage ' + (cfg.bgClass || 'bg-tower');
+  document.getElementById('battle-enemy-title').textContent = eName;
+  document.getElementById('battle-weather-badge').textContent = weather.name;
+
+  const eqElems = Object.values(ELEMENTS).filter(e => state.elements[e.id].equipped).map(e => `${e.icon}${e.name}`).join('/');
+  document.getElementById('battle-player-elems').textContent = `[機体属性: ${eqElems || '無属性'}]`;
+
+  clearInterval(battleTimerInterval);
+  const timerBadge = document.getElementById('battle-timer-badge');
+  if (cfg.useTimer) {
+    timerBadge.style.display = 'inline-block';
+    battleTimerInterval = setInterval(() => {
+      if (battle) document.getElementById('battle-timer').textContent = formatTime(Date.now() - battle.startTime);
+    }, 100);
+  } else {
+    timerBadge.style.display = 'none';
+  }
+
+  const skBox = document.getElementById('battle-skill-buttons');
+  skBox.innerHTML = '';
+  Object.values(ELEMENTS).forEach(el => {
+    if (state.elements[el.id].equipped) {
+      const btn = document.createElement('button');
+      btn.className = 'btn-wide-skill';
+      btn.type = 'button';
+      btn.textContent = `${el.icon} 星霊術：${el.name} Lv.${state.elements[el.id].lv}`;
+      btn.addEventListener('click', () => useElementSkill(el.id));
+      skBox.appendChild(btn);
+    }
+  });
+
+  document.querySelectorAll('.screen').forEach(el => el.classList.remove('active'));
+  document.getElementById('screen-battle').classList.add('active');
+  document.getElementById('battle-log').innerHTML = '';
+  addBattleLog(`🌐 天候【${weather.name}】の中、${eName} と交戦開始！`);
+  renderBattle();
+}
+
+function renderBattle() {
+  if (!battle) return;
+  const p = battle.player;
+  const e = battle.enemy;
+
+  document.getElementById('battle-hp').textContent = `${Math.max(0, p.hp)} / ${p.maxHp}`;
+  document.getElementById('battle-player-hp-bar').style.width = `${Math.max(0, (p.hp / p.maxHp) * 100)}%`;
+
+  document.getElementById('battle-gauge-text').textContent = p.gauge;
+  document.getElementById('battle-gauge-bar').style.width = `${p.gauge}%`;
+  document.getElementById('cmd-ult-pct').textContent = p.gauge;
+  document.getElementById('cmd-ultimate').disabled = p.gauge < 100;
+
+  document.getElementById('battle-enemy-name').textContent = e.name;
+  document.getElementById('battle-enemy-weak').textContent = e.weakText;
+  document.getElementById('battle-enemy-hp').textContent = `${Math.max(0, e.hp)} / ${e.maxHp}`;
+  document.getElementById('battle-enemy-hp-bar').style.width = `${Math.max(0, (e.hp / e.maxHp) * 100)}%`;
+  document.getElementById('battle-potion-count').textContent = state.potions;
+
+  const chgBtn = document.getElementById('cmd-charge');
+  chgBtn.textContent = p.charging ? '🔥 星霊剣技（解放撃！）' : '⚡ 星霊剣技（タメ）';
+}
+
+function triggerShake() {
+  const card = document.getElementById('battle-field-card');
+  card.classList.remove('anim-shake');
+  void card.offsetWidth;
+  card.classList.add('anim-shake');
+}
+
+function addBattleLog(msg) {
+  const log = document.getElementById('battle-log');
+  log.innerHTML += `<div>▶ ${msg}</div>`;
+  log.scrollTop = log.scrollHeight;
+}
+// ==========================================
+// 13. コマンドアクション（射撃・タメ・防御・解放術・敵ターン）
+// ==========================================
+function addGauge(val) {
+  if (!battle) return;
+  battle.player.gauge = Math.min(100, battle.player.gauge + val);
+}
+
+function getWeatherMult(elemId) {
+  if (!battle || !battle.weather) return 1.0;
+  if (battle.weather.boost === elemId) return 1.3;
+  if (battle.weather.weaken === elemId) return 0.8;
+  return 1.0;
+}
+
+function executeCommand(cmd) {
+  if (!battle || battle.player.hp <= 0) return;
+  const p = battle.player;
+  const e = battle.enemy;
+  p.guarding = false;
+
+  if (cmd === 'shoot') {
+    SoundFX.shoot();
+    const crit = Math.random() < (0.12 + p.spd * 0.002);
+    const dmg = Math.max(10, Math.floor(p.atk * (crit ? 1.5 : 1.0) * (0.95 + Math.random() * 0.1)));
+    e.hp -= dmg;
+    addGauge(20);
+    addBattleLog(`🔫 通常射撃！${e.name}に <b>${dmg}</b> ダメージ！${crit ? '【CRITICAL!】' : ''} (ゲージ+20%)`);
+  } else if (cmd === 'charge') {
+    if (!p.charging) {
+      SoundFX.click();
+      p.charging = true;
+      addGauge(15);
+      addBattleLog(`⚡ 星霊剣技の構えをとった！次ターンの威力が2.6倍になる！(ゲージ+15%)`);
+    } else {
+      SoundFX.levelUp();
+      triggerShake();
+      p.charging = false;
+      const dmg = Math.floor(p.atk * 2.6);
+      e.hp -= dmg;
+      addGauge(25);
+      addBattleLog(`🔥 <b>星霊剣技・解放撃！</b> ${e.name}に <b>${dmg}</b> の特大ダメージ！`);
+    }
+  } else if (cmd === 'guard') {
+    SoundFX.click();
+    p.guarding = true;
+    addGauge(25);
+    addBattleLog(`🛡️ 防御・回避態勢！被ダメージを70%軽減し、星霊ゲージが25%上昇！`);
+  } else if (cmd === 'aid') {
+    SoundFX.heal();
+    const heal = Math.floor(p.maxHp * 0.2);
+    p.hp = Math.min(p.maxHp, p.hp + heal);
+    addGauge(10);
+    addBattleLog(`🌿 応急処置を実行！HPが <b>${heal}</b> 回復した！(ゲージ+10%)`);
+  } else if (cmd === 'potion') {
+    if (state.potions <= 0) {
+      addBattleLog(`❌ 回復晶を持っていません！`);
+      return;
+    }
+    SoundFX.heal();
+    state.potions--;
+    const heal = Math.floor(p.maxHp * 0.5);
+    p.hp = Math.min(p.maxHp, p.hp + heal);
+    saveGame();
+    addBattleLog(`🧪 回復晶を使用！HPが <b>${heal}</b> 大回復した！`);
+  } else if (cmd === 'ultimate') {
+    if (p.gauge < 100) return;
+    SoundFX.win();
+    triggerShake();
+    p.gauge = 0;
+    const dmg = Math.floor(p.atk * 4.2);
+    e.hp -= dmg;
+    addBattleLog(`🌟 <b>★星霊解放術・メテオノヴァ！</b> ${e.name}に <b>${dmg}</b> の超絶ダメージ！！`);
+  }
+
+  renderBattle();
+  if (e.hp <= 0) {
+    addBattleLog(`💥 ${e.name} を撃破しました！`);
+    handleBattleWin();
+    return;
+  }
+  enemyTurn();
+}
+
+function useElementSkill(elemId) {
+  if (!battle || battle.player.hp <= 0) return;
+  if (battle.skillCooldowns[elemId] > 0) {
+    addBattleLog(`⏳ 星霊術はまだ再充填中です（残り ${battle.skillCooldowns[elemId]} ターン）`);
+    return;
+  }
+
+  const el = ELEMENTS[elemId];
+  const lv = state.elements[elemId].lv;
+  const wMult = getWeatherMult(elemId);
+  const powerMult = (1.5 + (lv - 1) * 0.35) * wMult;
+  battle.skillCooldowns[elemId] = 3;
+
+  SoundFX.levelUp();
+  triggerShake();
+  addGauge(20);
+
+  const dmg = Math.floor(battle.player.atk * powerMult);
+  battle.enemy.hp -= dmg;
+  const wNote = wMult > 1 ? '【天候強化1.3倍!】' : wMult < 1 ? '【天候減衰0.8倍】' : '';
+
+  if (elemId === 'wind') {
+    battle.player.dodge = true;
+    addBattleLog(`${el.icon} <b>${el.skillName}</b>！<b>${dmg}</b> ダメージ${wNote}＋次ターン完全回避！`);
+  } else if (elemId === 'water') {
+    battle.enemy.debuffAtk = 0.3;
+    addBattleLog(`${el.icon} <b>${el.skillName}</b>！<b>${dmg}</b> ダメージ${wNote}＋敵攻撃30%低下！`);
+  } else if (elemId === 'ice' || elemId === 'dark') {
+    battle.enemy.frozen = true;
+    addBattleLog(`${el.icon} <b>${el.skillName}</b>！<b>${dmg}</b> ダメージ${wNote}＋敵を1ターン凍結！`);
+  } else if (elemId === 'steel') {
+    battle.player.def += 15;
+    addBattleLog(`${el.icon} <b>${el.skillName}</b>！<b>${dmg}</b> ダメージ${wNote}＋防御+15！`);
+  } else if (elemId === 'light') {
+    const heal = Math.floor(battle.player.maxHp * 0.25);
+    battle.player.hp = Math.min(battle.player.maxHp, battle.player.hp + heal);
+    addBattleLog(`${el.icon} <b>${el.skillName}</b>！<b>${dmg}</b> ダメージ${wNote}＋HP ${heal} 回復！`);
+  } else {
+    addBattleLog(`${el.icon} <b>${el.skillName}</b>！<b>${dmg}</b> の超高火力ダメージ${wNote}！`);
+  }
+
+  renderBattle();
+  if (battle.enemy.hp <= 0) {
+    addBattleLog(`💥 ${battle.enemy.name} を撃破しました！`);
+    handleBattleWin();
+    return;
+  }
+  enemyTurn();
+}
+
+function enemyTurn() {
+  const p = battle.player;
+  const e = battle.enemy;
+
+  Object.keys(battle.skillCooldowns).forEach(k => {
+    if (battle.skillCooldowns[k] > 0) battle.skillCooldowns[k]--;
+  });
+  if (p.regen > 0) {
+    p.hp = Math.min(p.maxHp, p.hp + Math.floor(p.maxHp * p.regen));
+  }
+
+  if (e.frozen) {
+    e.frozen = false;
+    addBattleLog(`❄️ ${e.name} は凍結して動けない！`);
+    renderBattle();
+    return;
+  }
+
+  if (p.dodge) {
+    p.dodge = false;
+    addBattleLog(`💨 疾風星霊の加護で ${e.name} の攻撃を完全回避！`);
+    renderBattle();
+    return;
+  }
+
+  const atkEff = Math.floor(e.atk * (1 - (e.debuffAtk || 0)));
+  let dmg = Math.max(1, atkEff - Math.floor(p.def * 0.5));
+  if (p.guarding) {
+    dmg = Math.max(1, Math.floor(dmg * 0.3));
+    p.guarding = false;
+  }
+
+  SoundFX.hit();
+  triggerShake();
+  p.hp -= dmg;
+  addGauge(15);
+  addBattleLog(`⚠️ ${e.name} の攻撃！自軍は <b>${dmg}</b> のダメージを受けた！(ゲージ+15%)`);
+  renderBattle();
+
+  if (p.hp <= 0) {
+    clearInterval(battleTimerInterval);
+    addBattleLog('💀 自軍部隊が大破しました…天空港へ帰還します。');
+    setTimeout(() => {
+      alert('撃墜されました！格納庫や星霊術で強化して再挑戦しましょう。');
+      battle = null;
+      switchScreen('lobby');
+    }, 600);
+  }
+}
+
+// ==========================================
+// 14. 戦闘勝利報酬 ＆ 全ボタンイベント登録
+// ==========================================
+function handleBattleWin() {
+  clearInterval(battleTimerInterval);
+  const elapsedMs = Date.now() - battle.startTime;
+  SoundFX.win();
+
+  const party = calcPartyStats();
+  const gainSt = Math.floor(battle.rewardCol * 0.45 * party.colMult);
+  const gainExp = Math.floor(battle.rewardExp * party.expMult);
+  state.st += gainSt;
+
+
+  let msg = `🎉 戦闘勝利！\n獲得資金: +${gainSt} St / 獲得EXP: +${gainExp}\n`;
+
+  Object.keys(state.units).forEach(id => {
+    const u = state.units[id];
+    if (u.active) {
+      u.exp += gainExp;
+      while (u.exp >= u.lv * 50) {
+        u.exp -= u.lv * 50;
+        u.lv++;
+        state.sp += 1;
+        const m = UNITS_MASTER.find(x => x.id === id);
+        msg += `🆙 ${m.name} が Lv.${u.lv} に昇格！(SP +1)\n`;
+      }
+    }
+  });
+
+  if (battle.mode === 'normal_tower') {
+    if (battle.floor === state.maxNormalFloor && state.maxNormalFloor < 100) {
+      state.maxNormalFloor++;
+      msg += `🗼 星屑の螺旋塔 第${state.maxNormalFloor}層 が解放されました！\n`;
+    }
+        if (battle.floor === 100) {
+      // ▼ この4行を足す ▼
+      if (!state.normal100Cleared) {
+        state.normal100Cleared = true;
+        msg += `🏛️ 【エンドコンテンツ解放】ロビーの「7元素の巨塔」の封印が解かれました！！\n`;
+      }
+      
+      const eqTitle = TITLES_MASTER.find(t => t.id === state.titles.equipped);
+      const playerName = document.getElementById('pvp-name').value.trim() || 'あなた（自軍）';
+      state.normalRecords.push({
+        name: playerName,
+        title: eqTitle ? eqTitle.name : '星見の旅人',
+        timeMs: elapsedMs,
+        date: new Date().toLocaleDateString('ja-JP'),
+        isPlayer: true
+      });
+      state.normalRecords.sort((a, b) => a.timeMs - b.timeMs);
+      state.normalRecords = state.normalRecords.slice(0, 10);
+      msg += `⏱️ 100層制覇タイム: ${formatTime(elapsedMs)} を番付に記録しました！\n`;
+    }
+  } else if (battle.mode === 'element_tower') {
+    const elId = battle.element;
+    const elData = ELEMENTS[elId];
+    const prog = state.elementTowers[elId];
+
+    if (battle.floor === prog.maxFloor && prog.maxFloor < 100) {
+      prog.maxFloor++;
+      msg += `${elData.icon} ${elData.towerName} 第${prog.maxFloor}層 が解放されました！\n`;
+    }
+    if (battle.floor === 50 && !prog.r50) {
+      prog.r50 = true;
+      const wId = elData.r50;
+      state.weapons[wId] = (state.weapons[wId] || 0) + 1;
+      msg += `🎁 【50層突破・限定報酬】${WEAPONS_MASTER[wId].name} を獲得！\n`;
+    }
+    if (battle.floor === 100 && !prog.r100) {
+      prog.r100 = true;
+      const bId = elData.r100;
+      if (!state.bullets.includes(bId)) state.bullets.push(bId);
+      msg += `👑 【100層制覇・限定報酬】${BULLETS_MASTER[bId].name} を獲得！\n`;
+    }
+  }
+
+  checkUnlocks();
+  saveGame();
+
+  setTimeout(() => {
+    alert(msg);
+    battle = null;
+    switchScreen('lobby');
+  }, 350);
+}
+
+function renderAll() {
+  renderLobby();
+  renderHangar();
+  renderSkillScreen();
+  renderTitlesAndRanking();
+  renderCasino();
+}
+
+function bindEvents() {
+    document.getElementById('btn-sound-toggle').addEventListener('click', () => {
+    SoundFX.enabled = !SoundFX.enabled;
+    state.soundEnabled = SoundFX.enabled;
+    if (SoundFX.enabled) SoundFX.click();
+    saveGame();
+    renderLobby();
+  });
+
+  document.getElementById('btn-start-field').addEventListener('click', startFieldBattle);
+  document.getElementById('btn-start-tower').addEventListener('click', startNormalTower);
+  document.getElementById('btn-nav-hangar').addEventListener('click', () => switchScreen('hangar'));
+  document.getElementById('btn-nav-skill').addEventListener('click', () => switchScreen('skill'));
+  document.getElementById('btn-nav-casino').addEventListener('click', () => switchScreen('casino'));
+  document.getElementById('btn-nav-titles').addEventListener('click', () => switchScreen('titles'));
+  document.getElementById('btn-nav-pvp').addEventListener('click', () => switchScreen('pvp'));
+
+  document.querySelectorAll('[data-nav="lobby"]').forEach(btn => {
+    btn.addEventListener('click', () => switchScreen('lobby'));
+  });
+
+  document.getElementById('btn-manual-save').addEventListener('click', () => {
+    SoundFX.click();
+    saveGame();
+    alert('💾 セーブデータをブラウザに保存しました！');
+  });
+
+  document.getElementById('btn-reset-save').addEventListener('click', () => {
+    if (confirm('本当にセーブデータを初期化しますか？')) {
+      localStorage.removeItem(SAVE_KEY);
+      state = getDefaultState();
+      saveGame();
+      renderAll();
+      alert('🗑️ データを初期化しました。');
+    }
+  });
+
+  document.getElementById('btn-free-gacha').addEventListener('click', () => {
+    const today = new Date().toDateString();
+    if (state.lastFreeGachaDate === today) return;
+    state.lastFreeGachaDate = today;
+    executeGacha();
+  });
+
+    document.getElementById('btn-paid-gacha').addEventListener('click', () => {
+    if (state.st < 1200) { alert('資金（St）が足りません！必要: 1200 St'); return; }
+    state.st -= 1200;
+    executeGacha();
+  });
+
+  document.getElementById('btn-buy-potion').addEventListener('click', () => {
+    if (state.st < 250) { alert('資金（St）が足りません！必要: 250 St'); return; }
+    SoundFX.heal();
+    state.st -= 250;
+    state.potions++;
+    saveGame();
+    renderLobby();
+  });
+
+
+  document.getElementById('btn-arena-reroll').addEventListener('click', () => { SoundFX.click(); generateArenaMatch(); });
+  document.getElementById('btn-bet-red').addEventListener('click', () => playArenaBet('red'));
+  document.getElementById('btn-bet-blue').addEventListener('click', () => playArenaBet('blue'));
+  document.getElementById('btn-hl-start').addEventListener('click', startHighLow);
+  document.getElementById('btn-hl-high').addEventListener('click', () => guessHighLow('high'));
+  document.getElementById('btn-hl-low').addEventListener('click', () => guessHighLow('low'));
+  document.getElementById('btn-hl-cashout').addEventListener('click', cashoutHighLow);
+
+  document.getElementById('btn-start-pvp').addEventListener('click', startPvpMatch);
+
+  document.getElementById('cmd-shoot').addEventListener('click', () => executeCommand('shoot'));
+  document.getElementById('cmd-charge').addEventListener('click', () => executeCommand('charge'));
+  document.getElementById('cmd-guard').addEventListener('click', () => executeCommand('guard'));
+  document.getElementById('cmd-aid').addEventListener('click', () => executeCommand('aid'));
+  document.getElementById('cmd-potion').addEventListener('click', () => executeCommand('potion'));
+  document.getElementById('cmd-ultimate').addEventListener('click', () => executeCommand('ultimate'));
+
+  document.getElementById('btn-battle-retreat').addEventListener('click', () => {
+    if (confirm('戦闘から撤退して天空港へ帰還しますか？')) {
+      clearInterval(battleTimerInterval);
+      battle = null;
+      switchScreen('lobby');
+    }
+  });
+}
+
+bindEvents();
+renderAll();
+</script>
+</body>
+</html>
