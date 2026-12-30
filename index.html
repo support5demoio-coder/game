@@ -96,6 +96,18 @@
       color: #d8b4fe;
     }
 
+    .badge-adv {
+      background: rgba(34, 197, 94, 0.22);
+      border-color: rgba(34, 197, 94, 0.8);
+      color: #86efac;
+    }
+
+    .badge-disadv {
+      background: rgba(239, 68, 68, 0.22);
+      border-color: rgba(239, 68, 68, 0.8);
+      color: #fca5a5;
+    }
+
     .pill {
       background: #0b1120;
       border: 1px solid var(--panel-border);
@@ -176,6 +188,34 @@
       background: linear-gradient(90deg, #ef4444, #f59e0b);
     }
 
+    .roulette-slot {
+      text-align: center;
+      font-size: 20px;
+      font-weight: 800;
+      padding: 18px 12px;
+      border-radius: 10px;
+      background: #090d18;
+      border: 2px solid var(--accent-gold);
+      color: #fde68a;
+      margin-bottom: 10px;
+    }
+
+    .roulette-chip {
+      padding: 8px;
+      border-radius: 8px;
+      text-align: center;
+      font-size: 12px;
+      font-weight: 700;
+      background: #0b1120;
+      border: 1px solid var(--panel-border);
+    }
+
+    .roulette-chip.active {
+      border-color: var(--accent-gold);
+      background: rgba(245, 158, 11, 0.22);
+      color: #fde68a;
+    }
+
     .muted { color: var(--text-muted); font-size: 13px; }
   </style>
 </head>
@@ -191,7 +231,7 @@
           <div class="row">
             <h2 style="margin: 0; font-size: 18px;">天空港アストラル</h2>
             <span class="badge" id="lobby-pilot-badge">星見の旅人</span>
-            <span class="badge" style="background: rgba(56, 189, 248, 0.14); border-color: rgba(56, 189, 248, 0.55); color: #7dd3fc;">v0.24</span>
+            <span class="badge" style="background: rgba(56, 189, 248, 0.14); border-color: rgba(56, 189, 248, 0.55); color: #7dd3fc;">v0.25</span>
           </div>
           <div class="row">
             <button class="btn-blue" onclick="manualSaveNow()" style="padding: 6px 10px; font-size: 12px;">手動セーブ</button>
@@ -283,7 +323,7 @@
           <button class="btn-purple" onclick="switchScreen('skills')">星霊術・分岐</button>
         </div>
         <div class="grid-2">
-          <button class="btn-gold" onclick="showLobbyNotice('星屑ルーレットはバランス調整後に追加予定です。')">星屑ルーレット</button>
+          <button class="btn-gold" onclick="switchScreen('roulette')">星屑ルーレット</button>
           <button class="btn-dark" onclick="switchScreen('ranking')">称号・番付</button>
         </div>
         <div id="lobby-notice" class="muted" style="margin-top: 8px; color: var(--accent-blue);"></div>
@@ -431,13 +471,42 @@
         <div id="hangar-units-list"></div>
       </div>
     </div>
+
+    <!-- =========================================================
+         F. 星屑ルーレット画面（実際に回して報酬を獲得）
+         ========================================================= -->
+    <div id="screen-roulette" class="card" style="display: none;">
+      <div class="between">
+        <h2 style="margin: 0; font-size: 18px;">星屑ルーレット</h2>
+        <button class="btn-dark" onclick="switchScreen('lobby')">← ロビーへ戻る</button>
+      </div>
+      <p class="muted" style="margin-top: 6px;">
+        1回 100 St でルーレットを回し、資金・回復晶・SPを狙います。
+      </p>
+
+      <div class="row" style="margin-bottom: 10px;">
+        <div class="pill">所持資金: <strong id="roulette-st">0</strong> St</div>
+        <div class="pill">回復晶: <strong id="roulette-crystal">0</strong></div>
+        <div class="pill">SP: <strong id="roulette-sp">0</strong></div>
+      </div>
+
+      <div class="roulette-slot" id="roulette-display">「ルーレットを回す」を押してください</div>
+
+      <div class="grid-3" id="roulette-board" style="margin-bottom: 12px;"></div>
+
+      <button id="btn-spin-roulette" class="btn-gold" style="width: 100%;" onclick="spinRoulette()">
+        ルーレットを回す（100 St）
+      </button>
+
+      <div id="roulette-result-msg" style="margin-top: 10px; font-size: 13px; color: var(--accent-green);"></div>
+    </div>
   </div>
 
   <script>
     /* =========================================================
-       1. 設定・定数（v0.24：ポケモン風8エレメント相性追加）
+       1. 設定・定数（v0.25：星屑ルーレット実装・ポケモン風8エレメント相性）
        ========================================================= */
-    const STORAGE_KEY = 'floating_castle_fighter_save_v024';
+    const STORAGE_KEY = 'floating_castle_fighter_save_v025';
 
     const ONLINE_RANKING_CONFIG = {
       enabled: false,
@@ -448,7 +517,18 @@
     const GAME_CONFIG = {
       defaultPilotName: '星見の旅人',
       crystalCostSt: 100,
+      rouletteCostSt: 100,
       basePlayerStats: { maxHp: 150, atk: 36, def: 14 },
+
+      // ルーレット報酬テーブル
+      rouletteRewards: [
+        { id: 'st_big', label: '300 St 大当たり', st: 300, crystals: 0, sp: 0 },
+        { id: 'st_mid', label: '160 St 当たり', st: 160, crystals: 0, sp: 0 },
+        { id: 'crystal', label: '回復晶 +1', st: 0, crystals: 1, sp: 0 },
+        { id: 'sp_up', label: 'SP +1 獲得', st: 0, crystals: 0, sp: 1 },
+        { id: 'st_small', label: '120 St ちょい得', st: 120, crystals: 0, sp: 0 },
+        { id: 'refund', label: '50 St 返還', st: 50, crystals: 0, sp: 0 }
+      ],
 
       // 攻・防レベル強化＆リバース設定
       enhance: {
@@ -530,8 +610,8 @@
 
       // ポケモン風の有利・不利相性表（攻撃側 -> 防御側：1.5倍 / 0.75倍）
       elementChart: {
-        thermal: { strongAgainst: ['cryogenic', 'metallic'], weakAgainst: ['aqueous', 'thermal'] },
         aqueous: { strongAgainst: ['thermal', 'crystalline'], weakAgainst: ['cryogenic', 'aqueous'] },
+        thermal: { strongAgainst: ['cryogenic', 'metallic'], weakAgainst: ['aqueous', 'thermal'] },
         cryogenic: { strongAgainst: ['aerial', 'aqueous'], weakAgainst: ['thermal', 'metallic'] },
         aerial: { strongAgainst: ['metallic', 'crystalline'], weakAgainst: ['cryogenic', 'aerial'] },
         metallic: { strongAgainst: ['crystalline', 'cryogenic'], weakAgainst: ['thermal', 'aerial'] },
@@ -574,21 +654,18 @@
         }
       ],
 
-      // 敵タイプ定義（標準型 / 攻撃力特化型 / 重装甲型）
       enemyTypes: [
         { id: 'normal', label: '標準型', hpMult: 1.0, atkMult: 1.0, name: '迎撃機体' },
         { id: 'striker', label: '攻撃特化', hpMult: 0.75, atkMult: 1.5, name: '強襲ストライカー' },
         { id: 'tank', label: '重装甲', hpMult: 1.4, atkMult: 0.8, name: '要塞シールド機' }
       ],
 
-      // 敵専用攻撃（20層以降で解禁）
       enemySpecialMoves: [
         { name: '装甲貫通レーザー', pierceRate: 0.5, powerMult: 1.3 },
         { name: 'チャージ強撃', pierceRate: 0.0, powerMult: 1.55 },
         { name: '攪乱ジャミング', pierceRate: 0.0, powerMult: 1.05, jamTurns: 1 }
       ],
 
-      // スキルツリー（基礎に少し足す程度の「中の下」補正）
       skillTree: [
         {
           id: 'routeA',
@@ -649,7 +726,7 @@
         bestTimeText: '未記録',
         unlockedSkills: [],
         selectedUnitId: 'sky_lance',
-        selectedElement: 'thermal',
+        selectedElement: 'aqueous',
         specialAbilityEnabled: true
       };
     }
@@ -709,6 +786,7 @@
 
     let playerState = loadSaveData();
     let onlineRankingCache = [...GAME_CONFIG.sampleOnlineRanking];
+    let isRouletteSpinning = false;
 
     function getElementById(id) {
       return GAME_CONFIG.elements.find((e) => e.id === id) || GAME_CONFIG.elements[0];
@@ -883,14 +961,16 @@
     }
 
     /* =========================================================
-       3. 画面切り替え・階数選択・格納庫・UI描画
+       3. 画面切り替え・ルーレット・格納庫・UI描画
        ========================================================= */
     function switchScreen(screenName) {
+      if (isRouletteSpinning) return;
       document.getElementById('screen-lobby').style.display = screenName === 'lobby' ? 'block' : 'none';
       document.getElementById('screen-battle').style.display = screenName === 'battle' ? 'block' : 'none';
       document.getElementById('screen-skills').style.display = screenName === 'skills' ? 'block' : 'none';
       document.getElementById('screen-ranking').style.display = screenName === 'ranking' ? 'block' : 'none';
       document.getElementById('screen-hangar').style.display = screenName === 'hangar' ? 'block' : 'none';
+      document.getElementById('screen-roulette').style.display = screenName === 'roulette' ? 'block' : 'none';
 
       saveGameData('画面切替');
       updateAllUI();
@@ -898,6 +978,66 @@
         document.getElementById('input-pilot-name').value = playerState.pilotName;
         refreshOnlineRanking();
       }
+    }
+
+    function renderRouletteUI(activeIndex = -1) {
+      document.getElementById('roulette-st').textContent = playerState.st;
+      document.getElementById('roulette-crystal').textContent = playerState.crystals;
+      document.getElementById('roulette-sp').textContent = playerState.sp;
+
+      const board = document.getElementById('roulette-board');
+      if (board) {
+        board.innerHTML = GAME_CONFIG.rouletteRewards
+          .map((item, idx) => {
+            const cls = idx === activeIndex ? 'roulette-chip active' : 'roulette-chip';
+            return `<div class="${cls}">${item.label}</div>`;
+          })
+          .join('');
+      }
+
+      const spinBtn = document.getElementById('btn-spin-roulette');
+      if (spinBtn) {
+        spinBtn.disabled = isRouletteSpinning || playerState.st < GAME_CONFIG.rouletteCostSt;
+      }
+    }
+
+    function spinRoulette() {
+      if (isRouletteSpinning) return;
+      if (playerState.st < GAME_CONFIG.rouletteCostSt) {
+        document.getElementById('roulette-result-msg').textContent = '資金（100 St）が足りません。';
+        return;
+      }
+
+      isRouletteSpinning = true;
+      playerState.st -= GAME_CONFIG.rouletteCostSt;
+      document.getElementById('roulette-result-msg').textContent = '抽選中…';
+      renderRouletteUI(0);
+
+      const rewards = GAME_CONFIG.rouletteRewards;
+      const finalIndex = Math.floor(Math.random() * rewards.length);
+      let step = 0;
+      const totalSteps = rewards.length * 2 + finalIndex;
+
+      const timer = setInterval(() => {
+        const currentIdx = step % rewards.length;
+        document.getElementById('roulette-display').textContent = `★ ${rewards[currentIdx].label} ★`;
+        renderRouletteUI(currentIdx);
+
+        step += 1;
+        if (step > totalSteps) {
+          clearInterval(timer);
+          const won = rewards[finalIndex];
+          playerState.st += won.st || 0;
+          playerState.crystals += won.crystals || 0;
+          playerState.sp += won.sp || 0;
+
+          saveGameData('ルーレット');
+          isRouletteSpinning = false;
+          updateAllUI();
+          document.getElementById('roulette-display').textContent = `結果：${won.label}`;
+          document.getElementById('roulette-result-msg').textContent = `「${won.label}」を獲得しました！`;
+        }
+      }, 95);
     }
 
     function selectHangarUnit(unitId) {
@@ -922,703 +1062,4 @@
 
     function renderHangarUI() {
       const unit = getSelectedUnit();
-      const element = getSelectedElement();
-
-      const elBadge = document.getElementById('hangar-element-badge');
-      if (elBadge) elBadge.textContent = formatElementName(element);
-
-      const elDesc = document.getElementById('hangar-element-desc');
-      if (elDesc) elDesc.textContent = `${formatElementName(element)}：${element.desc}`;
-
-      const elMatch = document.getElementById('hangar-element-matchup');
-      if (elMatch) elMatch.textContent = getElementMatchupSummary(element.id);
-
-      const abBadge = document.getElementById('hangar-ability-badge');
-      if (abBadge) {
-        abBadge.textContent = playerState.specialAbilityEnabled ? '特殊能力：あり' : '特殊能力：なし';
-      }
-
-      const btnOn = document.getElementById('btn-ability-on');
-      const btnOff = document.getElementById('btn-ability-off');
-      if (btnOn && btnOff) {
-        btnOn.style.outline = playerState.specialAbilityEnabled ? '2px solid #fff' : 'none';
-        btnOff.style.outline = !playerState.specialAbilityEnabled ? '2px solid #fff' : 'none';
-      }
-
-      const elWrap = document.getElementById('hangar-element-buttons');
-      if (elWrap) {
-        elWrap.innerHTML = GAME_CONFIG.elements
-          .map((el) => {
-            const active = playerState.selectedElement === el.id;
-            const cls = active ? 'btn-blue' : 'btn-dark';
-            return `<button class="${cls}" onclick="selectElement('${el.id}')">${el.label}</button>`;
-          })
-          .join('');
-      }
-
-      const listEl = document.getElementById('hangar-units-list');
-      if (listEl) {
-        listEl.innerHTML = GAME_CONFIG.hangarUnits
-          .map((u) => {
-            const isSelected = u.id === unit.id;
-            const modeLabel = playerState.specialAbilityEnabled
-              ? `特殊能力あり（${u.specialName}）`
-              : '特殊能力なし';
-            return `
-              <div class="sub-card" style="${isSelected ? 'border-color: var(--accent-blue);' : ''}">
-                <div class="between" style="margin-bottom: 4px;">
-                  <div class="row">
-                    <strong>${u.name}</strong>
-                    <span class="badge">${u.role}</span>
-                  </div>
-                  ${isSelected ? '<span class="badge" style="color:#4ade80;border-color:#22c55e;">出撃中</span>' : ''}
-                </div>
-                <div class="muted" style="margin-bottom: 8px;">${u.specialDesc}</div>
-                <button class="${isSelected ? 'btn-green' : 'btn-blue'}" onclick="selectHangarUnit('${u.id}')">
-                  ${isSelected ? `選択中（${modeLabel}）` : 'この機体に乗る'}
-                </button>
-              </div>
-            `;
-          })
-          .join('');
-      }
-    }
-
-    function renderFloorSelect() {
-      const select = document.getElementById('select-floor');
-      if (!select) return;
-
-      const maxF = Math.max(1, Math.min(100, playerState.maxReachedFloor));
-      const targetVal = Math.max(1, Math.min(maxF, playerState.selectedFloor || maxF));
-
-      let optionsHtml = '';
-      for (let f = 1; f <= maxF; f++) {
-        const tag = f === 1 ? '（HP150 / 攻15）' : isBossFloor(f) ? '（BOSS）' : '';
-        optionsHtml += `<option value="${f}">第${f}層${tag}</option>`;
-      }
-      select.innerHTML = optionsHtml;
-      select.value = String(targetVal);
-      playerState.selectedFloor = targetVal;
-    }
-
-    function onSelectFloorChange() {
-      const select = document.getElementById('select-floor');
-      if (!select) return;
-      const f = Number(select.value) || 1;
-      playerState.selectedFloor = Math.max(1, Math.min(playerState.maxReachedFloor, f));
-      saveGameData('出撃階選択');
-    }
-
-    function showLobbyNotice(text) {
-      const el = document.getElementById('lobby-notice');
-      if (el) el.textContent = text;
-    }
-
-    function buyCrystal() {
-      if (playerState.st < GAME_CONFIG.crystalCostSt) {
-        showLobbyNotice('資金（St）が足りません。');
-        return;
-      }
-      playerState.st -= GAME_CONFIG.crystalCostSt;
-      playerState.crystals += 1;
-      saveGameData('回復晶購入');
-      updateAllUI();
-      showLobbyNotice('星辰の回復晶を1個購入しました。');
-    }
-
-    function updateAllUI() {
-      const stats = getComputedPlayerStats();
-      const maxLv = getCurrentMaxLevel();
-      const req = getRebirthRequirements();
-      const unit = getSelectedUnit();
-      const element = getSelectedElement();
-
-      document.getElementById('lobby-pilot-badge').textContent = playerState.pilotName;
-      document.getElementById('lobby-tower').textContent = playerState.maxReachedFloor;
-      document.getElementById('lobby-st').textContent = playerState.st;
-      document.getElementById('lobby-sp').textContent = playerState.sp;
-      document.getElementById('lobby-crystal').textContent = playerState.crystals;
-      document.getElementById('lobby-kills').textContent = playerState.totalKills;
-      document.getElementById('lobby-rebirth').textContent = playerState.rebirthCount;
-
-      document.getElementById('lobby-unit-name').textContent = unit.name;
-      document.getElementById('lobby-element-name').textContent = formatElementName(element);
-      document.getElementById('lobby-ability-mode').textContent = playerState.specialAbilityEnabled ? 'あり' : 'なし';
-
-      document.getElementById('next-floor-label').textContent = Math.min(100, playerState.maxReachedFloor);
-      renderFloorSelect();
-
-      document.getElementById('enh-max-lv').textContent = maxLv;
-      document.getElementById('atk-lv').textContent = playerState.atkLv;
-      document.getElementById('atk-max-lv').textContent = maxLv;
-      document.getElementById('def-lv').textContent = playerState.defLv;
-      document.getElementById('def-max-lv').textContent = maxLv;
-
-      const atkBtn = document.getElementById('btn-up-atk');
-      if (playerState.atkLv >= maxLv) {
-        atkBtn.disabled = true;
-        atkBtn.textContent = '上限到達（リバースで解放）';
-      } else {
-        const cost = getUpgradeCost(playerState.atkLv);
-        atkBtn.disabled = playerState.st < cost;
-        atkBtn.textContent = `強化 (${cost} St)`;
-      }
-
-      const defBtn = document.getElementById('btn-up-def');
-      if (playerState.defLv >= maxLv) {
-        defBtn.disabled = true;
-        defBtn.textContent = '上限到達（リバースで解放）';
-      } else {
-        const cost = getUpgradeCost(playerState.defLv);
-        defBtn.disabled = playerState.st < cost;
-        defBtn.textContent = `強化 (${cost} St)`;
-      }
-
-      document.getElementById('rebirth-count').textContent = playerState.rebirthCount;
-      document.getElementById('rebirth-req-text').textContent =
-        `条件：撃破数 ${playerState.totalKills}/${req.kills}体 ＆ 資金 ${playerState.st}/${req.st} St`;
-      document.getElementById('btn-rebirth').disabled =
-        playerState.totalKills < req.kills || playerState.st < req.st;
-
-      document.getElementById('lobby-best-time').textContent =
-        `100層最速タイム: ${playerState.bestTimeText}`;
-
-      document.getElementById('skill-sp').textContent = playerState.sp;
-      document.getElementById('skill-stat-hp').textContent = stats.maxHp;
-      document.getElementById('skill-stat-atk').textContent = stats.atk;
-      document.getElementById('skill-stat-def').textContent = stats.def;
-
-      renderHangarUI();
-      renderSkillTreeUI();
-      renderRankingUI();
-    }
-
-    function appendLog(text) {
-      const box = document.getElementById('battle-log');
-      if (!box) return;
-      box.textContent += (box.textContent ? '\n' : '') + text;
-      box.scrollTop = box.scrollHeight;
-    }
-
-    /* =========================================================
-       4. 階層戦闘システム（ポケモン風属性相性対応）
-       ========================================================= */
-    const battleState = {
-      active: false,
-      resolving: false,
-      rewardClaimed: false,
-      turnBusy: false,
-      turnCount: 0,
-      jammedTurns: 0,
-      returnTimerId: null,
-      floor: 1,
-      isBossFloor: false,
-      startTimeMs: 0,
-      playerHp: 150,
-      playerMaxHp: 150,
-      playerAtk: 36,
-      playerDef: 14,
-      playerElementId: 'thermal',
-      enemies: [],
-      rewardSt: 0,
-      rewardSp: 0
-    };
-
-    function isBossFloor(floor) {
-      return (floor % 2 === 0) || (floor % 5 === 0);
-    }
-
-    function getEnemyCountForFloor(floor) {
-      if (floor < 50) return 3;
-      const extra = Math.floor((floor - 50) / 10) + 1;
-      return Math.min(8, 3 + extra);
-    }
-
-    function getBandAverageHp(floor) {
-      if (floor === 1) return 150;
-      const bandIndex = Math.floor((floor - 1) / 10);
-      return (bandIndex + 1) * 1000;
-    }
-
-    function pickEnemyElement(floor, index) {
-      const elements = GAME_CONFIG.elements;
-      return elements[(floor + index) % elements.length];
-    }
-
-    function createEnemiesForFloor(floor) {
-      const count = getEnemyCountForFloor(floor);
-
-      // 第1層は全機 HP 150 / 攻撃力 15 固定（属性は順番に付与して相性を試せるように）
-      if (floor === 1) {
-        const list = [];
-        for (let i = 0; i < count; i++) {
-          const elem = pickEnemyElement(floor, i);
-          list.push({
-            id: i + 1,
-            name: `第1層 迎撃機体 #${i + 1}`,
-            typeId: 'normal',
-            typeLabel: '第1層',
-            elementId: elem.id,
-            elementLabel: elem.label,
-            isBoss: false,
-            hp: 150,
-            maxHp: 150,
-            atk: 15,
-            rewardSt: 60,
-            rewardSp: 0
-          });
-        }
-        return list;
-      }
-
-      const boss = isBossFloor(floor);
-      const bandIndex = Math.floor((floor - 1) / 10);
-      const avgHp = getBandAverageHp(floor);
-      const targetTotalHp = avgHp * count;
-
-      const list = [];
-      for (let i = 0; i < count; i++) {
-        const isLeaderBoss = boss && i === 0;
-        const typeDef = isLeaderBoss
-          ? { id: 'boss', label: 'BOSS', hpMult: 1.3, atkMult: 1.2, name: '階層ボス機体' }
-          : GAME_CONFIG.enemyTypes[i % GAME_CONFIG.enemyTypes.length];
-
-        const elem = pickEnemyElement(floor, i);
-        const rawHp = avgHp * typeDef.hpMult;
-        const atk = Math.max(1, Math.round(((isLeaderBoss ? 26 : 18) + 20 + bandIndex * 12) * typeDef.atkMult));
-
-        list.push({
-          id: i + 1,
-          name: isLeaderBoss ? typeDef.name : `${typeDef.name} #${i + 1}`,
-          typeId: typeDef.id,
-          typeLabel: typeDef.label,
-          elementId: elem.id,
-          elementLabel: elem.label,
-          isBoss: isLeaderBoss,
-          hp: Math.round(rawHp),
-          maxHp: Math.round(rawHp),
-          atk,
-          rewardSt: Math.round((isLeaderBoss ? 150 : 70) * (1 + bandIndex * 0.4)),
-          rewardSp: isLeaderBoss ? 1 : 0
-        });
-      }
-
-      const currentTotal = list.reduce((sum, e) => sum + e.maxHp, 0);
-      const diff = targetTotalHp - currentTotal;
-      if (list.length > 0 && diff !== 0) {
-        const last = list[list.length - 1];
-        last.maxHp = Math.max(1, last.maxHp + diff);
-        last.hp = last.maxHp;
-      }
-
-      return list;
-    }
-
-    function startSelectedFloorBattle() {
-      const select = document.getElementById('select-floor');
-      const chosen = select ? Number(select.value) : playerState.selectedFloor;
-      const target = Math.max(1, Math.min(playerState.maxReachedFloor, chosen || 1));
-      playerState.selectedFloor = target;
-      saveGameData('出撃開始');
-      startBattleByFloor(target);
-    }
-
-    function startNextFloorBattle() {
-      const nextFloor = Math.min(100, playerState.maxReachedFloor);
-      playerState.selectedFloor = nextFloor;
-      saveGameData('最新層出撃');
-      startBattleByFloor(nextFloor);
-    }
-
-    function startBattleByFloor(floor) {
-      if (battleState.returnTimerId) {
-        clearTimeout(battleState.returnTimerId);
-        battleState.returnTimerId = null;
-      }
-
-      const stats = getComputedPlayerStats();
-      const element = getSelectedElement();
-
-      battleState.floor = floor;
-      battleState.isBossFloor = floor === 1 ? false : isBossFloor(floor);
-      battleState.active = true;
-      battleState.resolving = false;
-      battleState.rewardClaimed = false;
-      battleState.turnBusy = false;
-      battleState.turnCount = 0;
-      battleState.jammedTurns = 0;
-      battleState.startTimeMs = performance.now();
-
-      battleState.playerMaxHp = stats.maxHp;
-      battleState.playerHp = stats.maxHp;
-      battleState.playerAtk = stats.atk;
-      battleState.playerDef = stats.def;
-      battleState.playerElementId = element.id;
-
-      battleState.enemies = createEnemiesForFloor(floor);
-      battleState.rewardSt = battleState.enemies.reduce((s, e) => s + e.rewardSt, 0);
-      battleState.rewardSp = battleState.enemies.reduce((s, e) => s + e.rewardSp, 0);
-
-      switchScreen('battle');
-
-      document.getElementById('battle-floor-label').textContent = floor;
-      document.getElementById('battle-element-label').textContent = formatElementName(element);
-      document.getElementById('battle-boss-badge').style.display = battleState.isBossFloor ? 'inline-block' : 'none';
-      document.getElementById('battle-status').textContent = '交戦中';
-      document.getElementById('btn-attack').disabled = false;
-      document.getElementById('btn-retreat').disabled = false;
-      document.getElementById('battle-log').textContent = '';
-
-      const rules = ['相性：ばつぐん1.5倍 / いまひとつ0.75倍'];
-      if (floor === 1) {
-        rules.unshift('第1層：敵HP150 / 攻撃15 固定');
-      } else {
-        rules.unshift(`平均HP ${getBandAverageHp(floor).toLocaleString()}`);
-        if (floor >= 20) rules.push('敵専用攻撃あり');
-        if (floor >= 50) rules.push('敵増数あり');
-        if (floor >= 60) rules.push('一斉攻撃あり');
-      }
-      document.getElementById('battle-rule-label').textContent = rules.join(' ／ ');
-
-      renderBattleUI();
-      appendLog(`第${floor}層 突入！[${formatElementName(element)}] 敵 ${battleState.enemies.length} 機が出現！（攻:${battleState.playerAtk} / 防:${battleState.playerDef}）`);
-    }
-
-    function renderBattleUI() {
-      document.getElementById('player-hp').textContent = Math.max(0, battleState.playerHp);
-      document.getElementById('player-maxhp').textContent = battleState.playerMaxHp;
-      document.getElementById('battle-crystal-count').textContent = playerState.crystals;
-      document.getElementById('btn-heal').disabled =
-        !battleState.active || battleState.resolving || playerState.crystals <= 0;
-
-      const pPct = Math.max(0, (battleState.playerHp / battleState.playerMaxHp) * 100);
-      document.getElementById('player-hp-bar').style.width = `${pPct}%`;
-
-      const alive = battleState.enemies.filter((e) => e.hp > 0);
-      document.getElementById('enemy-alive-count').textContent = alive.length;
-      document.getElementById('enemy-total-count').textContent = battleState.enemies.length;
-
-      document.getElementById('enemy-list').innerHTML = battleState.enemies
-        .map((e) => {
-          const pct = Math.max(0, (e.hp / e.maxHp) * 100);
-          const status = e.hp > 0 ? `HP: ${e.hp.toLocaleString()}/${e.maxHp.toLocaleString()}（攻:${e.atk}）` : '撃破済み';
-          const badgeClass =
-            e.typeId === 'boss' ? 'badge badge-boss' :
-            e.typeId === 'striker' ? 'badge badge-type-atk' :
-            e.typeId === 'tank' ? 'badge badge-type-tank' : 'badge';
-
-          const matchup = getElementMultiplier(battleState.playerElementId, e.elementId);
-          const hint = e.hp > 0 && matchup.mult !== 1.0
-            ? `<span class="badge" style="font-size:11px;padding:1px 7px;">${matchup.mult > 1 ? '有利 1.5x' : '不利 0.75x'}</span>`
-            : '';
-
-          return `
-            <div class="sub-card">
-              <div class="between">
-                <div class="row">
-                  <strong>${e.isBoss ? '★ ' : ''}${e.name}</strong>
-                  <span class="badge badge-elem" style="font-size: 11px; padding: 1px 7px;">${e.elementLabel}</span>
-                  <span class="${badgeClass}" style="font-size: 11px; padding: 1px 7px;">${e.typeLabel}</span>
-                  ${hint}
-                </div>
-                <span style="font-size: 13px; color: ${e.hp > 0 ? 'var(--text-main)' : 'var(--text-muted)'};">${status}</span>
-              </div>
-              <div class="hp-bar-wrap">
-                <div class="hp-bar enemy" style="width: ${pct}%;"></div>
-              </div>
-            </div>
-          `;
-        })
-        .join('');
-    }
-
-    function useCrystalInBattle() {
-      if (!battleState.active || battleState.resolving || playerState.crystals <= 0) return;
-
-      playerState.crystals -= 1;
-      const heal = Math.max(25, Math.floor(battleState.playerMaxHp * 0.5));
-      battleState.playerHp = Math.min(battleState.playerMaxHp, battleState.playerHp + heal);
-
-      saveGameData('回復晶使用');
-      updateAllUI();
-      renderBattleUI();
-      appendLog(`星辰の回復晶を使用！HPが ${heal} 回復した！`);
-    }
-
-    function onAttackButton() {
-      if (!battleState.active || battleState.resolving || battleState.turnBusy) return;
-
-      battleState.turnBusy = true;
-      battleState.turnCount += 1;
-      document.getElementById('btn-attack').disabled = true;
-
-      const target = battleState.enemies.find((e) => e.hp > 0);
-      if (target) {
-        const atkMult = battleState.jammedTurns > 0 ? 0.75 : 1.0;
-        if (battleState.jammedTurns > 0) battleState.jammedTurns -= 1;
-
-        const matchup = getElementMultiplier(battleState.playerElementId, target.elementId);
-        const dmg = Math.max(1, Math.round(battleState.playerAtk * atkMult * matchup.mult));
-        target.hp = Math.max(0, target.hp - dmg);
-
-        const effText = matchup.mult !== 1.0 ? `（${matchup.label}）` : '';
-        appendLog(`${target.name}[${target.elementLabel}] に ${dmg} のダメージ！${effText}${atkMult < 1 ? '（攪乱中）' : ''}`);
-        if (target.hp <= 0) {
-          playerState.totalKills += 1;
-          appendLog(`${target.name} を撃破！`);
-        }
-      }
-
-      renderBattleUI();
-
-      if (battleState.enemies.every((e) => e.hp <= 0)) {
-        handleAllEnemiesDefeated();
-        return;
-      }
-
-      const alive = battleState.enemies.filter((e) => e.hp > 0);
-      const isAllOutAttack = battleState.floor >= 60 && (battleState.turnCount % 3 === 0);
-
-      if (isAllOutAttack) {
-        let total = 0;
-        alive.forEach((e) => {
-          const enemyMatchup = getElementMultiplier(e.elementId, battleState.playerElementId);
-          const dmg = Math.max(4, Math.round((e.atk * 1.1 - battleState.playerDef * 0.5) * enemyMatchup.mult));
-          battleState.playerHp = Math.max(0, battleState.playerHp - dmg);
-          total += dmg;
-        });
-        appendLog(`【一斉攻撃】敵全 ${alive.length} 機が同時砲撃！合計 ${total} のダメージ！`);
-      } else {
-        const attacker = alive[0];
-        const enemyMatchup = getElementMultiplier(attacker.elementId, battleState.playerElementId);
-        let dmg = Math.max(4, Math.round((attacker.atk - Math.floor(battleState.playerDef * 0.6)) * enemyMatchup.mult));
-
-        if (battleState.floor >= 20 && Math.random() < 0.35) {
-          const move = GAME_CONFIG.enemySpecialMoves[Math.floor(Math.random() * GAME_CONFIG.enemySpecialMoves.length)];
-          const effectiveDef = battleState.playerDef * (1 - (move.pierceRate || 0));
-          dmg = Math.max(6, Math.round((attacker.atk * move.powerMult - effectiveDef * 0.6) * enemyMatchup.mult));
-          if (move.jamTurns) battleState.jammedTurns = Math.max(battleState.jammedTurns, move.jamTurns);
-          appendLog(`【敵専用技】${attacker.name}[${attacker.elementLabel}] の「${move.name}」！${dmg} のダメージ！`);
-        } else {
-          const effText = enemyMatchup.mult !== 1.0 ? `（${enemyMatchup.label}）` : '';
-          appendLog(`${attacker.name}[${attacker.elementLabel}] の攻撃！${dmg} のダメージ！${effText}`);
-        }
-
-        battleState.playerHp = Math.max(0, battleState.playerHp - dmg);
-      }
-
-      renderBattleUI();
-
-      if (battleState.playerHp <= 0) {
-        battleState.active = false;
-        battleState.resolving = true;
-        battleState.turnBusy = false;
-        saveGameData('敗北記録');
-        document.getElementById('battle-status').textContent = '敗北・帰還中';
-        finishBattleAndReturnLobby('自軍HPが0になりました。ロビーへ戻ります。');
-        return;
-      }
-
-      battleState.turnBusy = false;
-      document.getElementById('btn-attack').disabled = false;
-    }
-
-    function handleAllEnemiesDefeated() {
-      if (battleState.resolving || battleState.rewardClaimed) return;
-
-      battleState.resolving = true;
-      battleState.rewardClaimed = true;
-      battleState.active = false;
-      battleState.turnBusy = false;
-
-      document.getElementById('btn-attack').disabled = true;
-      document.getElementById('btn-heal').disabled = true;
-      document.getElementById('btn-retreat').disabled = true;
-      document.getElementById('battle-status').textContent = '撃破完了・帰還中';
-
-      const elapsedSec = Math.max(0.1, (performance.now() - battleState.startTimeMs) / 1000);
-      const formattedTime = formatSeconds(elapsedSec);
-
-      playerState.st += battleState.rewardSt;
-      playerState.sp += battleState.rewardSp;
-
-      let unlockedNext = false;
-      if (battleState.floor >= playerState.maxReachedFloor && playerState.maxReachedFloor < 100) {
-        playerState.maxReachedFloor += 1;
-        playerState.selectedFloor = playerState.maxReachedFloor;
-        unlockedNext = true;
-      }
-
-      if (battleState.floor === 100 && (playerState.bestTimeSec === null || elapsedSec < playerState.bestTimeSec)) {
-        playerState.bestTimeSec = elapsedSec;
-        playerState.bestTimeText = formattedTime;
-      }
-
-      saveGameData(`第${battleState.floor}層クリア`);
-
-      appendLog(
-        `第${battleState.floor}層 制覇！報酬 ${battleState.rewardSt} St` +
-        (battleState.rewardSp > 0 ? ` / SP +${battleState.rewardSp}` : '') +
-        (unlockedNext ? ` ／ 第${playerState.maxReachedFloor}層が解放！` : '') +
-        ` ロビーへ戻ります…`
-      );
-
-      finishBattleAndReturnLobby(null);
-    }
-
-    function finishBattleAndReturnLobby(customMessage) {
-      battleState.active = false;
-      battleState.resolving = true;
-      battleState.turnBusy = false;
-      document.getElementById('btn-attack').disabled = true;
-      document.getElementById('btn-heal').disabled = true;
-      document.getElementById('btn-retreat').disabled = true;
-      saveGameData('戦闘終了');
-
-      if (customMessage) appendLog(customMessage);
-      if (battleState.returnTimerId) clearTimeout(battleState.returnTimerId);
-
-      battleState.returnTimerId = setTimeout(() => {
-        battleState.returnTimerId = null;
-        switchScreen('lobby');
-      }, ONLINE_RANKING_CONFIG.returnToLobbyDelayMs);
-    }
-
-    function formatSeconds(sec) {
-      const mins = Math.floor(sec / 60);
-      const rem = (sec % 60).toFixed(1).padStart(4, '0');
-      return `${String(mins).padStart(2, '0')}:${rem}`;
-    }
-
-    /* =========================================================
-       5. スキルツリー・オンライン番付・名前変更
-       ========================================================= */
-    function renderSkillTreeUI() {
-      const grid = document.getElementById('skill-tree-grid');
-      if (!grid) return;
-
-      grid.innerHTML = GAME_CONFIG.skillTree
-        .map((route) => {
-          const nodesHtml = route.nodes
-            .map((node, index) => {
-              const isUnlocked = playerState.unlockedSkills.includes(node.id);
-              const prevNode = index > 0 ? route.nodes[index - 1] : null;
-              const prereqMet = !prevNode || playerState.unlockedSkills.includes(prevNode.id);
-              const canAfford = playerState.sp >= node.cost;
-
-              let btnHtml = '';
-              if (isUnlocked) {
-                btnHtml = `<button disabled style="background:#15803d;">習得済み</button>`;
-              } else if (!prereqMet) {
-                btnHtml = `<button disabled>前提未習得</button>`;
-              } else {
-                btnHtml = `<button class="btn-purple" ${!canAfford ? 'disabled' : ''} onclick="unlockSkill('${node.id}', ${node.cost})">習得（SP ${node.cost}）</button>`;
-              }
-
-              return `
-                <div class="sub-card" style="${isUnlocked ? 'border-color: var(--accent-green);' : ''}">
-                  <strong>${node.name}</strong>
-                  <div class="muted" style="margin: 4px 0 8px;">${node.desc}</div>
-                  ${btnHtml}
-                </div>
-              `;
-            })
-            .join('');
-
-          return `
-            <div class="sub-card" style="border-top: 3px solid ${route.accent};">
-              <h3 style="margin: 0 0 8px; font-size: 15px;">${route.title}</h3>
-              ${nodesHtml}
-            </div>
-          `;
-        })
-        .join('');
-    }
-
-    function unlockSkill(nodeId, cost) {
-      if (playerState.unlockedSkills.includes(nodeId) || playerState.sp < cost) return;
-      for (const route of GAME_CONFIG.skillTree) {
-        const idx = route.nodes.findIndex((n) => n.id === nodeId);
-        if (idx > 0) {
-          const prevId = route.nodes[idx - 1].id;
-          if (!playerState.unlockedSkills.includes(prevId)) return;
-        }
-      }
-      playerState.sp -= cost;
-      playerState.unlockedSkills.push(nodeId);
-      saveGameData('スキル習得');
-      updateAllUI();
-    }
-
-    function resetSkillsRefundSp() {
-      let refunded = 0;
-      GAME_CONFIG.skillTree.forEach((route) => {
-        route.nodes.forEach((node) => {
-          if (playerState.unlockedSkills.includes(node.id)) refunded += node.cost;
-        });
-      });
-      playerState.sp += refunded;
-      playerState.unlockedSkills = [];
-      saveGameData('SPリセット');
-      updateAllUI();
-    }
-
-    function savePilotName() {
-      const input = document.getElementById('input-pilot-name');
-      const cleaned = (input.value || '').trim();
-      playerState.pilotName = cleaned || GAME_CONFIG.defaultPilotName;
-      input.value = playerState.pilotName;
-      saveGameData('名前変更');
-      updateAllUI();
-      document.getElementById('name-save-msg').textContent =
-        `パイロット名を「${playerState.pilotName}」に変更しました。`;
-    }
-
-    async function refreshOnlineRanking() {
-      const badge = document.getElementById('online-status-badge');
-      badge.textContent = 'ローカル仮同期モード';
-      onlineRankingCache = [...GAME_CONFIG.sampleOnlineRanking];
-      renderRankingUI();
-    }
-
-    function renderRankingUI() {
-      const box = document.getElementById('ranking-list');
-      if (!box) return;
-      const combined = [
-        ...onlineRankingCache,
-        {
-          name: playerState.pilotName,
-          time: playerState.bestTimeText,
-          timeSec: playerState.bestTimeSec,
-          isPlayer: true
-        }
-      ];
-      combined.sort((a, b) => {
-        const aHas = typeof a.timeSec === 'number' && a.timeSec > 0;
-        const bHas = typeof b.timeSec === 'number' && a.timeSec > 0;
-        if (aHas && bHas) return a.timeSec - b.timeSec;
-        if (aHas) return -1;
-        if (bHas) return 1;
-        return 0;
-      });
-      box.textContent = combined
-        .map((e, i) => `${i + 1}位: ${e.name}${e.isPlayer ? ' [あなた]' : ''}（${e.time}）`)
-        .join('\n');
-    }
-
-    setInterval(() => {
-      saveGameData('定期オートセーブ');
-    }, 5000);
-
-    window.addEventListener('pagehide', () => saveGameData('離脱時保存'));
-    document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'hidden') {
-        saveGameData('バックグラウンド保存');
-      }
-    });
-
-    updateAllUI();
-    saveGameData('起動完了');
-  </script>
-</body>
-</html>
+      const
