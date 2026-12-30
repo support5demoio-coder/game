@@ -133,7 +133,7 @@
     }
 
     select {
-      min-width: 150px;
+      min-width: 170px;
       font-weight: 700;
       cursor: pointer;
     }
@@ -183,6 +183,7 @@
           <div class="row">
             <h2 style="margin: 0; font-size: 18px;">天空港アストラル</h2>
             <span class="badge" id="lobby-pilot-badge">星見の旅人</span>
+            <span class="badge" style="background: rgba(56, 189, 248, 0.14); border-color: rgba(56, 189, 248, 0.55); color: #7dd3fc;">v0.18</span>
           </div>
           <div class="row">
             <button class="btn-blue" onclick="manualSaveNow()" style="padding: 6px 10px; font-size: 12px;">手動セーブ</button>
@@ -209,7 +210,7 @@
       <div class="card">
         <h3 style="margin: 0 0 6px; font-size: 16px;">星屑の螺旋塔（全100層）</h3>
         <p class="muted" style="margin: 0 0 10px;">
-          第1層は敵HP150・攻撃15固定、2〜10層は平均HP1,000、11〜20層は平均HP2,000…と上昇。到達済みの階数を選んで出撃できるよ！
+          第1層は敵HP150・攻撃15固定、2〜10層は平均HP1,000、11〜20層は平均HP2,000…と上昇。到達済みの階数を選んで出撃できます。
         </p>
 
         <div class="row" style="margin-bottom: 10px;">
@@ -264,7 +265,7 @@
       <div class="card">
         <h3 style="margin: 0 0 6px; font-size: 16px;">格納庫・星霊術・カジノ・番付</h3>
         <div class="grid-2" style="margin-bottom: 8px;">
-          <button class="btn-blue" onclick="showLobbyNotice('格納庫（エレメント＆特殊能力のあり/なし機体）は次のステップで追加するよ！')">格納庫・編成（準備中）</button>
+          <button class="btn-blue" onclick="showLobbyNotice('格納庫（エレメント＆特殊能力のあり/なし機体）は次のステップで追加します。')">格納庫・編成（準備中）</button>
           <button class="btn-purple" onclick="switchScreen('skills')">星霊術・分岐</button>
         </div>
         <div class="grid-2">
@@ -336,7 +337,7 @@
         <button class="btn-dark" onclick="switchScreen('lobby')">← ロビーへ戻る</button>
       </div>
       <p class="muted">
-        残りSP: <strong id="skill-sp">0</strong> ／ スキルツリーは基礎への上乗せなので控えめ補正だよ。
+        残りSP: <strong id="skill-sp">0</strong> ／ スキルツリーは基礎への上乗せなので控えめ補正です。
       </p>
 
       <div class="row" style="margin-bottom: 12px;">
@@ -357,7 +358,7 @@
         <h2 style="margin: 0; font-size: 18px;">称号・クリアタイム番付</h2>
         <button class="btn-dark" onclick="switchScreen('lobby')">← ロビーへ戻る</button>
       </div>
-      <p class="muted">自分のパイロット名を変更して保存できるよ。</p>
+      <p class="muted">自分のパイロット名を変更して保存できます。</p>
 
       <div class="row">
         <input type="text" id="input-pilot-name" maxlength="16" placeholder="新しいパイロット名（最大16文字）" />
@@ -378,11 +379,9 @@
 
   <script>
     /* =========================================================
-       1. 設定・定数
-          - 第1層: 敵全機 HP 150 / 攻撃力 15 固定
-          - 攻略階数選択 & 確実なセーブ保存
+       1. 設定・定数（v0.18）
        ========================================================= */
-    const STORAGE_KEY = 'floating_castle_fighter_save_v017';
+    const STORAGE_KEY = 'floating_castle_fighter_save_v018';
 
     const ONLINE_RANKING_CONFIG = {
       enabled: false,
@@ -558,7 +557,7 @@
 
     function manualSaveNow() {
       const ok = saveGameData('手動保存');
-      showLobbyNotice(ok ? 'セーブデータを保存したよ！' : 'ストレージ制限のため一時メモリに保存したよ。');
+      showLobbyNotice(ok ? 'セーブデータを保存しました。' : 'ストレージ制限のため一時メモリに保存しました。');
     }
 
     function resetSaveData() {
@@ -570,7 +569,7 @@
       }
       saveGameData('初期化');
       updateAllUI();
-      showLobbyNotice('セーブデータを初期化したよ。');
+      showLobbyNotice('セーブデータを初期化しました。');
     }
 
     function getCurrentMaxLevel() {
@@ -597,7 +596,7 @@
 
       const cost = getUpgradeCost(currentLv);
       if (playerState.st < cost) {
-        showLobbyNotice('資金（St）が足りないよ！');
+        showLobbyNotice('資金（St）が足りません。');
         return;
       }
 
@@ -605,13 +604,13 @@
       playerState[lvKey] += 1;
       saveGameData('強化');
       updateAllUI();
-      showLobbyNotice(`${statKey === 'atk' ? '攻撃力' : '防御力'}レベルが Lv.${playerState[lvKey]} になったよ！`);
+      showLobbyNotice(`${statKey === 'atk' ? '攻撃力' : '防御力'}レベルが Lv.${playerState[lvKey]} になりました。`);
     }
 
     function performRebirth() {
       const req = getRebirthRequirements();
       if (playerState.totalKills < req.kills || playerState.st < req.st) {
-        showLobbyNotice('リバース条件（撃破数・資金）がまだ足りないよ！');
+        showLobbyNotice('リバース条件（撃破数・資金）がまだ足りません。');
         return;
       }
 
@@ -623,7 +622,7 @@
 
       saveGameData('リバース');
       updateAllUI();
-      showLobbyNotice(`リバース完了！最大レベル上限が Lv.${getCurrentMaxLevel()} に上がり、SP +2 を獲得！`);
+      showLobbyNotice(`リバース完了！最大レベル上限が Lv.${getCurrentMaxLevel()} に上がり、SP +2 を獲得しました。`);
     }
 
     function getComputedPlayerStats() {
@@ -702,14 +701,14 @@
 
     function buyCrystal() {
       if (playerState.st < GAME_CONFIG.crystalCostSt) {
-        showLobbyNotice('資金（St）が足りないよ！');
+        showLobbyNotice('資金（St）が足りません。');
         return;
       }
       playerState.st -= GAME_CONFIG.crystalCostSt;
       playerState.crystals += 1;
       saveGameData('回復晶購入');
       updateAllUI();
-      showLobbyNotice('星辰の回復晶を1個購入したよ！');
+      showLobbyNotice('星辰の回復晶を1個購入しました。');
     }
 
     function updateAllUI() {
@@ -1069,7 +1068,7 @@
         battleState.turnBusy = false;
         saveGameData('敗北記録');
         document.getElementById('battle-status').textContent = '敗北・帰還中';
-        finishBattleAndReturnLobby('自軍HPが0になった…ロビーへ戻ります。');
+        finishBattleAndReturnLobby('自軍HPが0になりました。ロビーへ戻ります。');
         return;
       }
 
@@ -1225,7 +1224,7 @@
       saveGameData('名前変更');
       updateAllUI();
       document.getElementById('name-save-msg').textContent =
-        `パイロット名を「${playerState.pilotName}」に変更したよ！`;
+        `パイロット名を「${playerState.pilotName}」に変更しました。`;
     }
 
     async function refreshOnlineRanking() {
