@@ -76,6 +76,18 @@
       color: #fca5a5;
     }
 
+    .badge-type-atk {
+      background: rgba(239, 68, 68, 0.16);
+      border-color: rgba(239, 68, 68, 0.55);
+      color: #f87171;
+    }
+
+    .badge-type-tank {
+      background: rgba(56, 189, 248, 0.16);
+      border-color: rgba(56, 189, 248, 0.55);
+      color: #7dd3fc;
+    }
+
     .pill {
       background: #0b1120;
       border: 1px solid var(--panel-border);
@@ -351,9 +363,9 @@
 
   <script>
     /* =========================================================
-       1. 設定・定数（敵強化・スキルツリー控えめ補正・リバース）
+       1. 設定・定数（敵HP平均1万・攻撃+20・敵タイプ・リバース・スキル）
        ========================================================= */
-    const STORAGE_KEY = 'floating_castle_fighter_save_v08';
+    const STORAGE_KEY = 'floating_castle_fighter_save_v09';
 
     const ONLINE_RANKING_CONFIG = {
       enabled: false,
@@ -383,6 +395,13 @@
         permAtkBonusPerRebirth: 4,
         permDefBonusPerRebirth: 2
       },
+
+      // 敵タイプ定義（標準型 / 攻撃力特化型 / 重装甲型）
+      enemyTypes: [
+        { id: 'normal', label: '標準型', hpMult: 1.0, atkMult: 1.0, name: '迎撃機体' },
+        { id: 'striker', label: '攻撃特化', hpMult: 0.72, atkMult: 1.5, name: '強襲ストライカー' },
+        { id: 'tank', label: '重装甲', hpMult: 1.45, atkMult: 0.8, name: '要塞シールド機' }
+      ],
 
       // 敵専用攻撃（20層以降で解禁）
       enemySpecialMoves: [
@@ -600,7 +619,6 @@
       showLobbyNotice('星辰の回復晶を1個購入したよ！');
     }
 
-    // 到達した階層（1〜maxReachedFloor）だけを選択肢に出す。先の層は出さない。
     function populateFloorSelect(selectLatest = false) {
       const sel = document.getElementById('select-tower');
       if (!sel) return;
@@ -691,7 +709,7 @@
     }
 
     /* =========================================================
-       4. 階層戦闘システム（敵をしっかり強化）
+       4. 階層戦闘システム（敵HP平均10,000・攻撃+20・タイプ分け）
        ========================================================= */
     const battleState = {
       active: false,
@@ -732,14 +750,24 @@
       const list = [];
       for (let i = 0; i < count; i++) {
         const isLeaderBoss = boss && i === 0;
-        const baseHp = (isLeaderBoss ? 220 : 120) + floor * 14;
-        const baseAtk = (isLeaderBoss ? 28 : 19) + floor * 2.0;
+        // 敵タイプを決定（ボス以外は標準・攻撃特化・重装甲を混ぜる）
+        const typeDef = isLeaderBoss
+          ? { id: 'boss', label: 'BOSS', hpMult: 1.35, atkMult: 1.2, name: '階層ボス機体' }
+          : GAME_CONFIG.enemyTypes[i % GAME_CONFIG.enemyTypes.length];
+
+        // 平均HP 10,000前後ベース ＋ 階層スケーリング
+        const baseHp = (10000 + floor * 250) * typeDef.hpMult;
+        // 以前より攻撃力 +20 をベースにスケーリング
+        const baseAtk = ((isLeaderBoss ? 28 : 19) + 20 + floor * 2.0) * typeDef.atkMult;
+
         const hp = Math.round(baseHp * tierMult);
         const atk = Math.round(baseAtk * tierMult);
 
         list.push({
           id: i + 1,
-          name: isLeaderBoss ? `階層ボス機体` : `迎撃機体 #${i + 1}`,
+          name: isLeaderBoss ? typeDef.name : `${typeDef.name} #${i + 1}`,
+          typeId: typeDef.id,
+          typeLabel: typeDef.label,
           isBoss: isLeaderBoss,
           hp,
           maxHp: hp,
@@ -824,11 +852,19 @@
       document.getElementById('enemy-list').innerHTML = battleState.enemies
         .map((e) => {
           const pct = Math.max(0, (e.hp / e.maxHp) * 100);
-          const status = e.hp > 0 ? `HP: ${e.hp}/${e.maxHp}（攻:${e.atk}）` : '撃破済み';
+          const status = e.hp > 0 ? `HP: ${e.hp.toLocaleString()}/${e.maxHp.toLocaleString()}（攻:${e.atk}）` : '撃破済み';
+          const badgeClass =
+            e.typeId === 'boss' ? 'badge badge-boss' :
+            e.typeId === 'striker' ? 'badge badge-type-atk' :
+            e.typeId === 'tank' ? 'badge badge-type-tank' : 'badge';
+
           return `
             <div class="sub-card">
               <div class="between">
-                <strong>${e.isBoss ? '★ ' : ''}${e.name}</strong>
+                <div class="row">
+                  <strong>${e.isBoss ? '★ ' : ''}${e.name}</strong>
+                  <span class="${badgeClass}" style="font-size: 11px; padding: 1px 7px;">${e.typeLabel}</span>
+                </div>
                 <span style="font-size: 13px; color: ${e.hp > 0 ? 'var(--text-main)' : 'var(--text-muted)'};">${status}</span>
               </div>
               <div class="hp-bar-wrap">
