@@ -194,7 +194,7 @@
       <div class="card">
         <h3 style="margin: 0 0 6px; font-size: 16px;">星屑の螺旋塔（全100層）</h3>
         <p class="muted" style="margin: 0 0 10px;">
-          第1層は平均HP500、2〜10層は平均HP1,000、11〜20層は平均HP2,000…と上昇。2・5の倍数はボス、20層〜敵専用攻撃、50層〜人数増、60層〜一斉攻撃！
+          第1層は平均HP500（攻撃-20）、2〜10層は平均HP1,000、11〜20層は平均HP2,000…と上昇。2・5の倍数はボス、20層〜敵専用攻撃、50層〜人数増、60層〜一斉攻撃！
         </p>
 
         <div class="row" style="margin-bottom: 8px;">
@@ -357,9 +357,9 @@
 
   <script>
     /* =========================================================
-       1. 設定・定数（第1層=平均500ぴったり・2〜10層=平均1000・11〜20層=平均2000…）
+       1. 設定・定数（第1層のみ敵攻撃力 -20）
        ========================================================= */
-    const STORAGE_KEY = 'floating_castle_fighter_save_v013';
+    const STORAGE_KEY = 'floating_castle_fighter_save_v014';
 
     const ONLINE_RANKING_CONFIG = {
       enabled: false,
@@ -681,7 +681,7 @@
 
     /* =========================================================
        4. 階層戦闘システム
-          - 第1層: 平均HP 500（各機の合計がぴったり 500 * 機体数 になるように調整）
+          - 第1層: 平均HP 500 ＆ 敵攻撃力 -20
           - 2〜10層: 平均HP 1,000
           - 11〜20層: 平均HP 2,000（以降10層ごとに +1,000）
        ========================================================= */
@@ -715,10 +715,9 @@
       return Math.min(8, 3 + extra);
     }
 
-    // 第1層=500 / 2〜10層=1000 / 11〜20層=2000 / 21〜30層=3000 …
     function getBandAverageHp(floor) {
       if (floor === 1) return 500;
-      const bandIndex = Math.floor((floor - 1) / 10); // 2〜10層は0 -> 1000、11〜20層は1 -> 2000
+      const bandIndex = Math.floor((floor - 1) / 10);
       return (bandIndex + 1) * 1000;
     }
 
@@ -728,6 +727,7 @@
       const bandIndex = Math.floor((floor - 1) / 10);
       const avgHp = getBandAverageHp(floor);
       const targetTotalHp = avgHp * count;
+      const floor1AtkPenalty = floor === 1 ? 20 : 0;
 
       const list = [];
       for (let i = 0; i < count; i++) {
@@ -737,7 +737,8 @@
           : GAME_CONFIG.enemyTypes[i % GAME_CONFIG.enemyTypes.length];
 
         const rawHp = avgHp * typeDef.hpMult;
-        const atk = Math.round(((isLeaderBoss ? 26 : 18) + 20 + bandIndex * 12) * typeDef.atkMult);
+        const rawAtk = ((isLeaderBoss ? 26 : 18) + 20 + bandIndex * 12) * typeDef.atkMult;
+        const atk = Math.max(1, Math.round(rawAtk - floor1AtkPenalty));
 
         list.push({
           id: i + 1,
@@ -753,7 +754,6 @@
         });
       }
 
-      // 全機体のHP合計が targetTotalHp（＝平均HP * 機体数）にぴったり合うように調整
       const currentTotal = list.reduce((sum, e) => sum + e.maxHp, 0);
       const diff = targetTotalHp - currentTotal;
       if (list.length > 0 && diff !== 0) {
@@ -807,6 +807,7 @@
 
       const rules = [];
       rules.push(`平均HP ${getBandAverageHp(floor).toLocaleString()}`);
+      if (floor === 1) rules.push('1層攻撃-20');
       if (floor >= 20) rules.push('敵専用攻撃あり');
       if (floor >= 50) rules.push('敵増数あり');
       if (floor >= 60) rules.push('一斉攻撃あり');
