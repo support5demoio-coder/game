@@ -241,7 +241,7 @@
           <div class="row">
             <h2 style="margin: 0; font-size: 18px;">天空港アストラル</h2>
             <span class="badge" id="lobby-pilot-badge">星見の旅人</span>
-            <span class="badge" style="background: rgba(56, 189, 248, 0.14); border-color: rgba(56, 189, 248, 0.55); color: #7dd3fc;">v0.28</span>
+            <span class="badge" style="background: rgba(56, 189, 248, 0.14); border-color: rgba(56, 189, 248, 0.55); color: #7dd3fc;">v0.29</span>
           </div>
           <div class="row">
             <button class="btn-blue" onclick="manualSaveNow()" style="padding: 6px 10px; font-size: 12px;">手動セーブ</button>
@@ -482,7 +482,7 @@
         <h2 style="margin: 0; font-size: 18px;">星屑ルーレット</h2>
         <button class="btn-dark" onclick="switchScreen('lobby')">← ロビーへ戻る</button>
       </div>
-      <p class="muted" style="margin-top: 6px;">
+      <p class="muted" style="margin-top: 6px;" id="roulette-cost-desc">
         1回 150 St でルーレットを回し、資金・回復晶・SPを狙います。
       </p>
 
@@ -506,9 +506,9 @@
 
   <script>
     /* =========================================================
-       1. 設定・定数（v0.28：ルーレット費用150 St・前半部）
+       1. 設定・定数（v0.29：ルーレット費用150 St完全反映・前半部）
        ========================================================= */
-    const STORAGE_KEY = 'floating_castle_fighter_save_v028';
+    const STORAGE_KEY = 'floating_castle_fighter_save_v029';
 
     const ONLINE_RANKING_CONFIG = {
       enabled: false,
@@ -524,11 +524,11 @@
 
       rouletteRewards: [
         { id: 'st_big', label: '350 St 大当たり', st: 350, crystals: 0, sp: 0 },
-        { id: 'st_mid', label: '200 St 当たり', st: 200, crystals: 0, sp: 0 },
+        { id: 'st_mid', label: '220 St 当たり', st: 220, crystals: 0, sp: 0 },
         { id: 'crystal', label: '回復晶 +1', st: 0, crystals: 1, sp: 0 },
         { id: 'sp_up', label: 'SP +1 獲得', st: 0, crystals: 0, sp: 1 },
-        { id: 'st_small', label: '160 St ちょい得', st: 160, crystals: 0, sp: 0 },
-        { id: 'refund', label: '80 St 返還', st: 80, crystals: 0, sp: 0 }
+        { id: 'st_small', label: '170 St ちょい得', st: 170, crystals: 0, sp: 0 },
+        { id: 'refund', label: '90 St 返還', st: 90, crystals: 0, sp: 0 }
       ],
 
       enhance: {
@@ -653,7 +653,7 @@
         { rank: 3, name: '銀翼のイカロス', time: '00:35.9', timeSec: 35.9, isPlayer: false }
       ]
     };
-    /* =========================================================
+/* =========================================================
        2. セーブデータ・ステータス計算・リバース処理・属性相性
        ========================================================= */
     let memoryFallbackSave = null;
@@ -948,9 +948,15 @@
     }
 
     function renderRouletteUI(activeIndex = -1) {
+      const cost = GAME_CONFIG.rouletteCostSt;
       document.getElementById('roulette-st').textContent = playerState.st;
       document.getElementById('roulette-crystal').textContent = playerState.crystals;
       document.getElementById('roulette-sp').textContent = playerState.sp;
+
+      const descEl = document.getElementById('roulette-cost-desc');
+      if (descEl) {
+        descEl.textContent = `1回 ${cost} St でルーレットを回し、資金・回復晶・SPを狙います。`;
+      }
 
       const board = document.getElementById('roulette-board');
       if (board) {
@@ -964,19 +970,21 @@
 
       const spinBtn = document.getElementById('btn-spin-roulette');
       if (spinBtn) {
-        spinBtn.disabled = isRouletteSpinning || playerState.st < GAME_CONFIG.rouletteCostSt;
+        spinBtn.textContent = `ルーレットを回す（${cost} St）`;
+        spinBtn.disabled = isRouletteSpinning || playerState.st < cost;
       }
     }
 
     function spinRoulette() {
       if (isRouletteSpinning) return;
-      if (playerState.st < GAME_CONFIG.rouletteCostSt) {
-        document.getElementById('roulette-result-msg').textContent = `資金（${GAME_CONFIG.rouletteCostSt} St）が足りません。`;
+      const cost = GAME_CONFIG.rouletteCostSt;
+      if (playerState.st < cost) {
+        document.getElementById('roulette-result-msg').textContent = `資金（${cost} St）が足りません。`;
         return;
       }
 
       isRouletteSpinning = true;
-      playerState.st -= GAME_CONFIG.rouletteCostSt;
+      playerState.st -= cost;
       document.getElementById('roulette-result-msg').textContent = '抽選中…';
       renderRouletteUI(0);
 
