@@ -241,7 +241,7 @@
           <div class="row">
             <h2 style="margin: 0; font-size: 18px;">天空港アストラル</h2>
             <span class="badge" id="lobby-pilot-badge">星見の旅人</span>
-            <span class="badge" style="background: rgba(56, 189, 248, 0.14); border-color: rgba(56, 189, 248, 0.55); color: #7dd3fc;">v0.27</span>
+            <span class="badge" style="background: rgba(56, 189, 248, 0.14); border-color: rgba(56, 189, 248, 0.55); color: #7dd3fc;">v0.28</span>
           </div>
           <div class="row">
             <button class="btn-blue" onclick="manualSaveNow()" style="padding: 6px 10px; font-size: 12px;">手動セーブ</button>
@@ -483,7 +483,7 @@
         <button class="btn-dark" onclick="switchScreen('lobby')">← ロビーへ戻る</button>
       </div>
       <p class="muted" style="margin-top: 6px;">
-        1回 100 St でルーレットを回し、資金・回復晶・SPを狙います。
+        1回 150 St でルーレットを回し、資金・回復晶・SPを狙います。
       </p>
 
       <div class="row" style="margin-bottom: 10px;">
@@ -497,7 +497,7 @@
       <div class="grid-3" id="roulette-board" style="margin-bottom: 12px;"></div>
 
       <button id="btn-spin-roulette" class="btn-gold" style="width: 100%;" onclick="spinRoulette()">
-        ルーレットを回す（100 St）
+        ルーレットを回す（150 St）
       </button>
 
       <div id="roulette-result-msg" style="margin-top: 10px; font-size: 13px; color: var(--accent-green);"></div>
@@ -506,9 +506,9 @@
 
   <script>
     /* =========================================================
-       1. 設定・定数（v0.27：前半部）
+       1. 設定・定数（v0.28：ルーレット費用150 St・前半部）
        ========================================================= */
-    const STORAGE_KEY = 'floating_castle_fighter_save_v027';
+    const STORAGE_KEY = 'floating_castle_fighter_save_v028';
 
     const ONLINE_RANKING_CONFIG = {
       enabled: false,
@@ -519,16 +519,16 @@
     const GAME_CONFIG = {
       defaultPilotName: '星見の旅人',
       crystalCostSt: 100,
-      rouletteCostSt: 100,
+      rouletteCostSt: 150,
       basePlayerStats: { maxHp: 150, atk: 36, def: 14 },
 
       rouletteRewards: [
-        { id: 'st_big', label: '300 St 大当たり', st: 300, crystals: 0, sp: 0 },
-        { id: 'st_mid', label: '160 St 当たり', st: 160, crystals: 0, sp: 0 },
+        { id: 'st_big', label: '350 St 大当たり', st: 350, crystals: 0, sp: 0 },
+        { id: 'st_mid', label: '200 St 当たり', st: 200, crystals: 0, sp: 0 },
         { id: 'crystal', label: '回復晶 +1', st: 0, crystals: 1, sp: 0 },
         { id: 'sp_up', label: 'SP +1 獲得', st: 0, crystals: 0, sp: 1 },
-        { id: 'st_small', label: '120 St ちょい得', st: 120, crystals: 0, sp: 0 },
-        { id: 'refund', label: '50 St 返還', st: 50, crystals: 0, sp: 0 }
+        { id: 'st_small', label: '160 St ちょい得', st: 160, crystals: 0, sp: 0 },
+        { id: 'refund', label: '80 St 返還', st: 80, crystals: 0, sp: 0 }
       ],
 
       enhance: {
@@ -971,7 +971,7 @@
     function spinRoulette() {
       if (isRouletteSpinning) return;
       if (playerState.st < GAME_CONFIG.rouletteCostSt) {
-        document.getElementById('roulette-result-msg').textContent = '資金（100 St）が足りません。';
+        document.getElementById('roulette-result-msg').textContent = `資金（${GAME_CONFIG.rouletteCostSt} St）が足りません。`;
         return;
       }
 
