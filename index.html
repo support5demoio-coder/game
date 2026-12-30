@@ -32,7 +32,7 @@
       line-height: 1.5;
     }
 
-    .container { max-width: 680px; margin: 0 auto; }
+    .container { max-width: 720px; margin: 0 auto; }
 
     .card {
       background: var(--panel-bg);
@@ -54,9 +54,11 @@
     .between { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
     .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
     .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
 
     @media (max-width: 640px) {
       .grid-3 { grid-template-columns: 1fr; }
+      .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
 
     .badge {
@@ -100,8 +102,8 @@
     button {
       border: none;
       border-radius: 8px;
-      padding: 10px 14px;
-      font-size: 14px;
+      padding: 10px 12px;
+      font-size: 13px;
       font-weight: 700;
       color: #fff;
       background: #334155;
@@ -183,7 +185,7 @@
           <div class="row">
             <h2 style="margin: 0; font-size: 18px;">天空港アストラル</h2>
             <span class="badge" id="lobby-pilot-badge">星見の旅人</span>
-            <span class="badge" style="background: rgba(56, 189, 248, 0.14); border-color: rgba(56, 189, 248, 0.55); color: #7dd3fc;">v0.21</span>
+            <span class="badge" style="background: rgba(56, 189, 248, 0.14); border-color: rgba(56, 189, 248, 0.55); color: #7dd3fc;">v0.22</span>
           </div>
           <div class="row">
             <button class="btn-blue" onclick="manualSaveNow()" style="padding: 6px 10px; font-size: 12px;">手動セーブ</button>
@@ -205,11 +207,11 @@
 
         <div class="row" style="margin-bottom: 8px;">
           <div class="pill">出撃機: <strong id="lobby-unit-name">-</strong></div>
-          <div class="pill">属性: <strong id="lobby-element-name">-</strong></div>
+          <div class="pill">エレメント: <strong id="lobby-element-name">-</strong></div>
           <div class="pill">特殊能力: <strong id="lobby-ability-mode">-</strong></div>
         </div>
 
-        <div class="muted" id="save-status-label">セーブ状態: オートセーブ有効</div>
+        <div class="muted" id="save-status-label">オートセーブ: 保存済み</div>
       </div>
 
       <!-- A-2. 階層出撃（階数選択対応） -->
@@ -304,7 +306,7 @@
 
       <div class="sub-card" style="margin-top: 12px;">
         <div class="between">
-          <strong>自軍部隊</strong>
+          <strong>自軍部隊（<span id="battle-element-label">-</span>）</strong>
           <span style="font-size: 13px;">HP: <strong id="player-hp">150</strong> / <strong id="player-maxhp">150</strong></span>
         </div>
         <div class="hp-bar-wrap">
@@ -383,7 +385,7 @@
     </div>
 
     <!-- =========================================================
-         E. 格納庫・編成画面（エレメント＆特殊能力あり/なし機体）
+         E. 格納庫・編成画面（8エレメント＆特殊能力あり/なし機体）
          ========================================================= -->
     <div id="screen-hangar" class="card" style="display: none;">
       <div class="between">
@@ -391,15 +393,16 @@
         <button class="btn-dark" onclick="switchScreen('lobby')">← ロビーへ戻る</button>
       </div>
       <p class="muted" style="margin-top: 6px;">
-        出撃機体の選択と、エレメント（属性）・特殊能力の「あり / なし」を設定できます。
+        出撃機体・8種のエレメント・特殊能力の「あり / なし」を設定できます。
       </p>
 
       <div class="sub-card">
         <div class="between" style="margin-bottom: 8px;">
-          <strong>エレメント（属性）設定</strong>
-          <span class="badge" id="hangar-element-badge">無属性</span>
+          <strong>エレメント選択（全8種）</strong>
+          <span class="badge" id="hangar-element-badge">-</span>
         </div>
-        <div class="row" id="hangar-element-buttons"></div>
+        <div class="grid-4" id="hangar-element-buttons" style="margin-bottom: 8px;"></div>
+        <div class="muted" id="hangar-element-desc"></div>
       </div>
 
       <div class="sub-card">
@@ -425,9 +428,9 @@
 
   <script>
     /* =========================================================
-       1. 設定・定数（v0.21：オートセーブ強化＋格納庫追加）
+       1. 設定・定数（v0.22：8エレメント対応・オートセーブ・格納庫）
        ========================================================= */
-    const STORAGE_KEY = 'floating_castle_fighter_save_v021';
+    const STORAGE_KEY = 'floating_castle_fighter_save_v022';
 
     const ONLINE_RANKING_CONFIG = {
       enabled: false,
@@ -458,12 +461,64 @@
         permDefBonusPerRebirth: 2
       },
 
-      // エレメント定義
+      // エレメント定義（全8種）
       elements: [
-        { id: 'none', label: '無属性', desc: 'クセのない標準エネルギー' },
-        { id: 'fire', label: '炎属性', desc: '攻撃力 +4（火力重視）' },
-        { id: 'water', label: '水属性', desc: '最大HP +20（耐久重視）' },
-        { id: 'thunder', label: '雷属性', desc: '攻撃力 +2 / 防御 +2（バランス）' }
+        {
+          id: 'thermal',
+          label: '熱素',
+          subName: 'サーマル・エレメント',
+          desc: '攻撃 +5（熱量出力を強化）',
+          bonus: { hp: 0, atk: 5, def: 0 }
+        },
+        {
+          id: 'cryogenic',
+          label: '凍素',
+          subName: 'クライオゼニック・エレメント',
+          desc: 'HP +15 / 防御 +3（冷却装甲で被弾を抑制）',
+          bonus: { hp: 15, atk: 0, def: 3 }
+        },
+        {
+          id: 'aerial',
+          label: '風素',
+          subName: 'エアリアル・エレメント',
+          desc: '攻撃 +3 / 防御 +2（気流機動で攻防を両立）',
+          bonus: { hp: 0, atk: 3, def: 2 }
+        },
+        {
+          id: 'aqueous',
+          label: '水素',
+          subName: 'アクウィアス・エレメント',
+          desc: 'HP +30（流体循環で耐久力を底上げ）',
+          bonus: { hp: 30, atk: 0, def: 0 }
+        },
+        {
+          id: 'metallic',
+          label: '鋼素',
+          subName: 'メタリック・エレメント',
+          desc: '防御 +5（重金属分子で装甲強度アップ）',
+          bonus: { hp: 0, atk: 0, def: 5 }
+        },
+        {
+          id: 'crystalline',
+          label: '晶素',
+          subName: 'クリスタライン・エレメント',
+          desc: 'HP +15 / 攻撃 +3（結晶共鳴で出力と耐久を強化）',
+          bonus: { hp: 15, atk: 3, def: 0 }
+        },
+        {
+          id: 'luminous',
+          label: '光素',
+          subName: 'ルミナス・エレメント',
+          desc: 'HP +10 / 攻撃 +3 / 防御 +2（全ステータスを均等強化）',
+          bonus: { hp: 10, atk: 3, def: 2 }
+        },
+        {
+          id: 'umbra',
+          label: '闇素',
+          subName: 'アンブラ・エレメント',
+          desc: '攻撃 +8 / 防御 -2（闇の波動で火力を極限化）',
+          bonus: { hp: 0, atk: 8, def: -2 }
+        }
       ],
 
       // 格納庫の機体（特殊能力あり/なし対応）
@@ -575,7 +630,7 @@
         bestTimeText: '未記録',
         unlockedSkills: [],
         selectedUnitId: 'sky_lance',
-        selectedElement: 'none',
+        selectedElement: 'thermal',
         specialAbilityEnabled: true
       };
     }
@@ -642,6 +697,10 @@
 
     function getSelectedElement() {
       return GAME_CONFIG.elements.find((e) => e.id === playerState.selectedElement) || GAME_CONFIG.elements[0];
+    }
+
+    function formatElementName(el) {
+      return `${el.label}（${el.subName}）`;
     }
 
     function saveGameData(reasonText) {
@@ -759,15 +818,11 @@
       atk += modeBonus.atk || 0;
       def += modeBonus.def || 0;
 
-      // 格納庫：エレメント補正
-      if (playerState.selectedElement === 'fire') {
-        atk += 4;
-      } else if (playerState.selectedElement === 'water') {
-        maxHp += 20;
-      } else if (playerState.selectedElement === 'thunder') {
-        atk += 2;
-        def += 2;
-      }
+      // 格納庫：8エレメント補正
+      const el = getSelectedElement();
+      maxHp += el.bonus.hp || 0;
+      atk += el.bonus.atk || 0;
+      def += el.bonus.def || 0;
 
       GAME_CONFIG.skillTree.forEach((route) => {
         route.nodes.forEach((node) => {
@@ -814,7 +869,7 @@
     function selectElement(elementId) {
       if (!GAME_CONFIG.elements.some((el) => el.id === elementId)) return;
       playerState.selectedElement = elementId;
-      saveGameData('属性変更');
+      saveGameData('エレメント変更');
       updateAllUI();
     }
 
@@ -829,7 +884,10 @@
       const element = getSelectedElement();
 
       const elBadge = document.getElementById('hangar-element-badge');
-      if (elBadge) elBadge.textContent = element.label;
+      if (elBadge) elBadge.textContent = formatElementName(element);
+
+      const elDesc = document.getElementById('hangar-element-desc');
+      if (elDesc) elDesc.textContent = `${formatElementName(element)}：${element.desc}`;
 
       const abBadge = document.getElementById('hangar-ability-badge');
       if (abBadge) {
@@ -940,7 +998,7 @@
       document.getElementById('lobby-rebirth').textContent = playerState.rebirthCount;
 
       document.getElementById('lobby-unit-name').textContent = unit.name;
-      document.getElementById('lobby-element-name').textContent = element.label;
+      document.getElementById('lobby-element-name').textContent = formatElementName(element);
       document.getElementById('lobby-ability-mode').textContent = playerState.specialAbilityEnabled ? 'あり' : 'なし';
 
       document.getElementById('next-floor-label').textContent = Math.min(100, playerState.maxReachedFloor);
@@ -1126,6 +1184,7 @@
       }
 
       const stats = getComputedPlayerStats();
+      const element = getSelectedElement();
 
       battleState.floor = floor;
       battleState.isBossFloor = floor === 1 ? false : isBossFloor(floor);
@@ -1149,6 +1208,7 @@
       switchScreen('battle');
 
       document.getElementById('battle-floor-label').textContent = floor;
+      document.getElementById('battle-element-label').textContent = formatElementName(element);
       document.getElementById('battle-boss-badge').style.display = battleState.isBossFloor ? 'inline-block' : 'none';
       document.getElementById('battle-status').textContent = '交戦中';
       document.getElementById('btn-attack').disabled = false;
@@ -1167,7 +1227,7 @@
       document.getElementById('battle-rule-label').textContent = rules.join(' ／ ');
 
       renderBattleUI();
-      appendLog(`第${floor}層 突入！敵 ${battleState.enemies.length} 機が出現！（攻:${battleState.playerAtk} / 防:${battleState.playerDef}）`);
+      appendLog(`第${floor}層 突入！[${formatElementName(element)}] 敵 ${battleState.enemies.length} 機が出現！（攻:${battleState.playerAtk} / 防:${battleState.playerDef}）`);
     }
 
     function renderBattleUI() {
