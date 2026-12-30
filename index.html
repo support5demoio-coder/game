@@ -269,15 +269,15 @@
         </div>
       </div>
 
-      <!-- A-4. 格納庫・星霊術・ルーレット＆抽選所・番付 -->
+      <!-- A-4. 格納庫・星霊術・ルーレット・番付 -->
       <div class="card">
-        <h3 style="margin: 0 0 6px; font-size: 16px;">格納庫・星霊術・ルーレット＆抽選所・番付</h3>
+        <h3 style="margin: 0 0 6px; font-size: 16px;">格納庫・星霊術・ルーレット・番付</h3>
         <div class="grid-2" style="margin-bottom: 8px;">
           <button class="btn-blue" onclick="switchScreen('hangar')">格納庫・編成</button>
           <button class="btn-purple" onclick="switchScreen('skills')">星霊術・分岐</button>
         </div>
         <div class="grid-2">
-          <button class="btn-gold" onclick="showLobbyNotice('星屑ルーレット＆抽選所はバランス調整後に追加予定です。')">星屑ルーレット＆抽選所</button>
+          <button class="btn-gold" onclick="showLobbyNotice('星屑ルーレットはバランス調整後に追加予定です。')">星屑ルーレット</button>
           <button class="btn-dark" onclick="switchScreen('ranking')">称号・番付</button>
         </div>
         <div id="lobby-notice" class="muted" style="margin-top: 8px; color: var(--accent-blue);"></div>
@@ -428,7 +428,7 @@
 
   <script>
     /* =========================================================
-       1. 設定・定数（v0.23：名称変更・8エレメント・オートセーブ・格納庫）
+       1. 設定・定数（v0.23：ルーレット表記変更・8エレメント対応）
        ========================================================= */
     const STORAGE_KEY = 'floating_castle_fighter_save_v023';
 
@@ -1528,7 +1528,7 @@
       ];
       combined.sort((a, b) => {
         const aHas = typeof a.timeSec === 'number' && a.timeSec > 0;
-        const bHas = typeof b.timeSec === 'number' && a.timeSec > 0;
+        const bHas = typeof b.timeSec === 'number' && b.timeSec > 0;
         if (aHas && bHas) return a.timeSec - b.timeSec;
         if (aHas) return -1;
         if (bHas) return 1;
