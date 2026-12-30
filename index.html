@@ -190,11 +190,11 @@
         </div>
       </div>
 
-      <!-- A-2. 階層出撃（最新層へ出撃） -->
+      <!-- A-2. 階層出撃 -->
       <div class="card">
         <h3 style="margin: 0 0 6px; font-size: 16px;">星屑の螺旋塔（全100層）</h3>
         <p class="muted" style="margin: 0 0 10px;">
-          2・5の倍数はボス、10層ごとに強化、20層〜敵専用攻撃、50層〜人数増、60層〜一斉攻撃！
+          1〜10層平均HP1,000、11〜20層平均HP2,000…と10層ごとに上昇。2・5の倍数はボス、20層〜敵専用攻撃、50層〜人数増、60層〜一斉攻撃！
         </p>
 
         <div class="row" style="margin-bottom: 8px;">
@@ -357,9 +357,9 @@
 
   <script>
     /* =========================================================
-       1. 設定・定数（初期HP平均1,000・階層変化・攻撃+20・敵タイプ）
+       1. 設定・定数（10層ごとの平均HP帯：1〜10層=1000, 11〜20層=2000…）
        ========================================================= */
-    const STORAGE_KEY = 'floating_castle_fighter_save_v010';
+    const STORAGE_KEY = 'floating_castle_fighter_save_v011';
 
     const ONLINE_RANKING_CONFIG = {
       enabled: false,
@@ -680,7 +680,10 @@
     }
 
     /* =========================================================
-       4. 階層戦闘システム（初期HP平均1,000・階層で変化・攻撃+20）
+       4. 階層戦闘システム
+          - 1〜10層: 平均HP 1,000
+          - 11〜20層: 平均HP 2,000
+          - 以降10層ごとに平均HP +1,000ずつ上昇
        ========================================================= */
     const battleState = {
       active: false,
@@ -712,14 +715,17 @@
       return Math.min(8, 3 + extra);
     }
 
+    // 1〜10層: 1000 / 11〜20層: 2000 / 21〜30層: 3000 …
+    function getBandAverageHp(floor) {
+      const bandIndex = Math.floor((floor - 1) / 10); // 0が1〜10層、1が11〜20層
+      return (bandIndex + 1) * 1000;
+    }
+
     function createEnemiesForFloor(floor) {
       const count = getEnemyCountForFloor(floor);
       const boss = isBossFloor(floor);
-      const tier = Math.floor((floor - 1) / 10); // 10層ごとに強化段階UP
-      const tierMult = 1 + tier * 0.25;
-
-      // 最初はHP平均1,000からスタートし、階層が上がるごとに増加
-      const floorHpGrowth = 1 + (floor - 1) * 0.12;
+      const bandIndex = Math.floor((floor - 1) / 10);
+      const avgHp = getBandAverageHp(floor);
 
       const list = [];
       for (let i = 0; i < count; i++) {
@@ -728,12 +734,8 @@
           ? { id: 'boss', label: 'BOSS', hpMult: 1.3, atkMult: 1.2, name: '階層ボス機体' }
           : GAME_CONFIG.enemyTypes[i % GAME_CONFIG.enemyTypes.length];
 
-        const baseHp = 1000 * floorHpGrowth * typeDef.hpMult;
-        // 以前より攻撃力 +20 をベースにスケーリング
-        const baseAtk = ((isLeaderBoss ? 26 : 18) + 20 + floor * 1.8) * typeDef.atkMult;
-
-        const hp = Math.round(baseHp * tierMult);
-        const atk = Math.round(baseAtk * tierMult);
+        const hp = Math.round(avgHp * typeDef.hpMult);
+        const atk = Math.round(((isLeaderBoss ? 26 : 18) + 20 + bandIndex * 12) * typeDef.atkMult);
 
         list.push({
           id: i + 1,
@@ -744,7 +746,7 @@
           hp,
           maxHp: hp,
           atk,
-          rewardSt: Math.round((isLeaderBoss ? 150 : 70) * tierMult * floorHpGrowth),
+          rewardSt: Math.round((isLeaderBoss ? 150 : 70) * (1 + bandIndex * 0.4)),
           rewardSp: isLeaderBoss ? 1 : 0
         });
       }
@@ -792,7 +794,7 @@
       document.getElementById('battle-log').textContent = '';
 
       const rules = [];
-      rules.push(`強化段階 Lv.${Math.floor((floor - 1) / 10) + 1}`);
+      rules.push(`平均HP帯 ${getBandAverageHp(floor).toLocaleString()}`);
       if (floor >= 20) rules.push('敵専用攻撃あり');
       if (floor >= 50) rules.push('敵増数あり');
       if (floor >= 60) rules.push('一斉攻撃あり');
