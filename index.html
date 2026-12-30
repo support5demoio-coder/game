@@ -357,9 +357,9 @@
 
   <script>
     /* =========================================================
-       1. 設定・定数（第1層のみ敵攻撃力 -20）
+       1. 設定・定数（リバース撃破数基準 +15）
        ========================================================= */
-    const STORAGE_KEY = 'floating_castle_fighter_save_v014';
+    const STORAGE_KEY = 'floating_castle_fighter_save_v015';
 
     const ONLINE_RANKING_CONFIG = {
       enabled: false,
@@ -382,7 +382,7 @@
         costPerLevel: 40
       },
       rebirth: {
-        baseKillsRequired: 15,
+        baseKillsRequired: 30,
         killsStepPerRebirth: 15,
         baseStRequired: 1500,
         stStepPerRebirth: 1200,
@@ -681,9 +681,6 @@
 
     /* =========================================================
        4. 階層戦闘システム
-          - 第1層: 平均HP 500 ＆ 敵攻撃力 -20
-          - 2〜10層: 平均HP 1,000
-          - 11〜20層: 平均HP 2,000（以降10層ごとに +1,000）
        ========================================================= */
     const battleState = {
       active: false,
