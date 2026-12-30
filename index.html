@@ -6,7 +6,7 @@
   <title>浮遊城 戦闘機</title>
   <style>
     /* =========================================================
-       0. スタイル設定（全体レイアウト・カード・ボタン・バー）
+       0. スタイル設定（ダーク宇宙テーマ・カード・ボタン）
        ========================================================= */
     :root {
       --bg-dark: #070b14;
@@ -27,7 +27,7 @@
 
     body {
       margin: 0;
-      padding: 16px;
+      padding: 14px;
       background: var(--bg-dark);
       color: var(--text-main);
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
@@ -35,7 +35,7 @@
     }
 
     .container {
-      max-width: 760px;
+      max-width: 680px;
       margin: 0 auto;
     }
 
@@ -91,22 +91,22 @@
 
     .badge {
       display: inline-block;
-      padding: 2px 10px;
+      padding: 3px 10px;
       border-radius: 999px;
       font-size: 12px;
       font-weight: 600;
-      background: rgba(56, 189, 248, 0.15);
+      background: rgba(56, 189, 248, 0.14);
       border: 1px solid var(--accent-blue);
       color: var(--accent-blue);
     }
 
-    .stat-pill {
-      display: inline-block;
-      background: rgba(148, 163, 184, 0.12);
-      border: 1px solid #334155;
+    .pill {
+      background: #0b1120;
+      border: 1px solid var(--panel-border);
       border-radius: 8px;
-      padding: 5px 10px;
-      font-size: 12px;
+      padding: 6px 10px;
+      font-size: 13px;
+      font-weight: 600;
     }
 
     button {
@@ -130,7 +130,9 @@
     .btn-red { background: #dc2626; }
     .btn-gold { background: #d97706; }
     .btn-purple { background: #7e22ce; }
+    .btn-dark { background: #1e293b; border: 1px solid var(--panel-border); }
 
+    select,
     input[type="text"] {
       background: #0b1120;
       color: var(--text-main);
@@ -138,6 +140,14 @@
       border-radius: 8px;
       padding: 10px 12px;
       font-size: 14px;
+    }
+
+    select {
+      flex: 1;
+      min-width: 200px;
+    }
+
+    input[type="text"] {
       flex: 1;
       min-width: 180px;
     }
@@ -147,8 +157,8 @@
       border: 1px solid var(--panel-border);
       border-radius: 8px;
       padding: 12px;
-      min-height: 120px;
-      max-height: 240px;
+      min-height: 110px;
+      max-height: 220px;
       overflow-y: auto;
       font-size: 13px;
       white-space: pre-line;
@@ -157,7 +167,7 @@
     .hp-bar-wrap {
       background: #1e293b;
       border-radius: 999px;
-      height: 12px;
+      height: 11px;
       overflow: hidden;
       margin-top: 6px;
     }
@@ -172,139 +182,159 @@
       background: linear-gradient(90deg, #ef4444, #f59e0b);
     }
 
-    .skill-node.unlocked {
-      border-color: var(--accent-green);
-    }
-
-    .muted-note {
+    .muted {
       color: var(--text-muted);
       font-size: 13px;
-      margin: 6px 0 12px;
     }
   </style>
 </head>
 <body>
   <div class="container">
     <!-- =========================================================
-         A. 共通ヘッダー・ナビゲーション
+         A. ロビー画面（元の「天空港アストラル」構成ベース）
          ========================================================= -->
-    <div class="card">
-      <div class="between">
+    <div id="screen-lobby">
+      <div class="card">
+        <div class="between" style="margin-bottom: 10px;">
+          <div class="row">
+            <h2 style="margin: 0; font-size: 18px;">天空港アストラル</h2>
+            <span class="badge" id="lobby-pilot-badge">星見の旅人</span>
+          </div>
+          <button class="btn-dark" onclick="resetSaveData()" style="padding: 6px 10px; font-size: 12px;">初期化</button>
+        </div>
+
+        <div class="grid-2" style="margin-bottom: 8px;">
+          <div class="pill">螺旋塔: <strong id="lobby-tower">1</strong>/100層</div>
+          <div class="pill">資金: <strong id="lobby-st">0</strong> St</div>
+        </div>
+
         <div class="row">
-          <strong>浮遊城 戦闘機</strong>
-          <span class="badge" id="hdr-pilot">星見の旅人</span>
-        </div>
-        <div class="row" style="font-size: 13px;">
-          <span>交戦: <strong id="hdr-battles">0</strong></span>
-          <span>資金: <strong id="hdr-st">0</strong> St</span>
-          <span>SP: <strong id="hdr-sp">0</strong></span>
+          <div class="pill">SP: <strong id="lobby-sp">0</strong></div>
+          <div class="pill">回復晶: <strong id="lobby-crystal">3</strong></div>
+          <button class="btn-dark" id="btn-sound" onclick="toggleSound()">音ON</button>
         </div>
       </div>
 
-      <div class="row" style="margin-top: 12px;">
-        <button class="btn-blue" onclick="switchScreen('lobby')">ロビー</button>
-        <button class="btn-green" onclick="startBattle()">出撃</button>
-        <button class="btn-purple" onclick="switchScreen('skills')">スキルツリー</button>
-        <button class="btn-gold" onclick="switchScreen('ranking')">オンライン番付</button>
-        <button onclick="resetSaveData()">初期化</button>
+      <div class="card">
+        <h3 style="margin: 0 0 6px; font-size: 16px;">宙域出撃・星屑の螺旋塔</h3>
+        <p class="muted" style="margin: 0 0 12px;">
+          宙域巡航や、10層ごとに強化される螺旋塔（全100層）へ出撃します。戦闘が終わるとロビーへ戻ります。
+        </p>
+
+        <div class="row" style="margin-bottom: 10px;">
+          <select id="select-area">
+            <option value="霜冠の峰宙域（上級）">霜冠の峰宙域（上級）</option>
+            <option value="星凪の宙域（通常）">星凪の宙域（通常）</option>
+            <option value="聖光の極光宙域（高難度）">聖光の極光宙域（高難度）</option>
+          </select>
+          <button class="btn-green" onclick="startBattle('area')">出撃</button>
+        </div>
+
+        <div class="row" style="margin-bottom: 10px;">
+          <select id="select-tower">
+            <option value="1">第1層 [疾風星霊]（強化Lv.1）</option>
+            <option value="10">第10層 [氷晶星霊]（強化Lv.2）</option>
+            <option value="50">第50層 [天鋼星霊]（強化Lv.5）</option>
+          </select>
+          <button class="btn-blue" onclick="startBattle('tower')">螺旋塔へ</button>
+        </div>
+
+        <div class="muted" id="lobby-best-time">
+          100層最速タイム: 未記録（撃破で番付に登録！）
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 style="margin: 0 0 6px; font-size: 16px;">格納庫・星霊術・カジノ・番付</h3>
+        <p class="muted" style="margin: 0 0 12px;">
+          機体換装、分岐強化、称号、100層番付、星屑カジノへ移動します。
+        </p>
+
+        <div class="grid-2" style="margin-bottom: 8px;">
+          <button class="btn-blue" onclick="showNotice('格納庫・機体弾丸追加は今後のアプデで順次拡張予定です。')">格納庫・編成</button>
+          <button class="btn-purple" onclick="switchScreen('skills')">星霊術・分岐</button>
+        </div>
+
+        <div class="grid-2" style="margin-bottom: 8px;">
+          <button class="btn-gold" onclick="showNotice('星屑カジノはバランス調整後に追加予定です。')">星屑カジノ</button>
+          <button class="btn-dark" onclick="switchScreen('ranking')">称号・番付</button>
+        </div>
+
+        <button class="btn-red" style="width: 100%;" onclick="showNotice('模擬戦・PvPは今後のアプデで実装予定です。')">模擬戦・PvP</button>
+        <div id="lobby-notice" class="muted" style="margin-top: 8px; color: var(--accent-blue);"></div>
       </div>
     </div>
 
     <!-- =========================================================
-         B. ロビー画面
-         ========================================================= -->
-    <div id="screen-lobby" class="card">
-      <div class="between">
-        <h2 style="margin: 0;">天空港アストラル</h2>
-        <span class="badge">戦闘終了後に自動帰還</span>
-      </div>
-      <p class="muted-note">
-        敵は基本3機で出現し、50回目以降から少しずつ増加するよ。戦闘が終わるとロビーへ戻る仕組みになっているよ。
-      </p>
-
-      <div class="row" style="margin-bottom: 12px;">
-        <span class="stat-pill" id="lobby-stat-hp">最大HP: -</span>
-        <span class="stat-pill" id="lobby-stat-atk">攻撃力: -</span>
-        <span class="stat-pill" id="lobby-stat-def">防御力: -</span>
-        <span class="stat-pill" id="lobby-best-time">最速タイム: 未記録</span>
-      </div>
-
-      <div class="row">
-        <button class="btn-green" onclick="startBattle()">出撃する</button>
-        <button class="btn-purple" onclick="switchScreen('skills')">A/B/Cスキルツリー</button>
-        <button class="btn-gold" onclick="switchScreen('ranking')">名前変更・番付</button>
-      </div>
-    </div>
-
-    <!-- =========================================================
-         C. 戦闘画面
+         B. 戦闘画面
          ========================================================= -->
     <div id="screen-battle" class="card" style="display: none;">
       <div class="between">
-        <h2 style="margin: 0;">交戦エリア（第<span id="battle-count-label">1</span>戦）</h2>
-        <span class="badge" id="battle-status">待機中</span>
+        <h2 style="margin: 0; font-size: 18px;">交戦エリア（第<span id="battle-count-label">1</span>戦）</h2>
+        <span class="badge" id="battle-status">交戦中</span>
       </div>
+      <div class="muted" id="battle-mode-label" style="margin-top: 4px;"></div>
 
       <div class="sub-card" style="margin-top: 12px;">
         <div class="between">
           <strong>自軍部隊</strong>
-          <span style="font-size: 13px;">HP: <strong id="player-hp">140</strong> / <strong id="player-maxhp">140</strong></span>
+          <span style="font-size: 13px;">HP: <strong id="player-hp">150</strong> / <strong id="player-maxhp">150</strong></span>
         </div>
         <div class="hp-bar-wrap">
           <div class="hp-bar" id="player-hp-bar" style="width: 100%;"></div>
         </div>
       </div>
 
-      <div style="margin-top: 12px;">
-        <div style="font-size: 13px; color: var(--text-muted); margin-bottom: 6px;">
-          敵機体（残り <strong id="enemy-alive-count">0</strong> / <strong id="enemy-total-count">0</strong> 機）
+      <div style="margin-top: 10px;">
+        <div class="muted" style="margin-bottom: 6px;">
+          出現敵機体（残り <strong id="enemy-alive-count">0</strong> / <strong id="enemy-total-count">0</strong> 機）
         </div>
         <div id="enemy-list"></div>
       </div>
 
       <div class="grid-2" style="margin-top: 12px;">
         <button id="btn-attack" class="btn-red" onclick="onAttackButton()">攻撃する</button>
-        <button id="btn-retreat" class="btn-blue" onclick="finishBattleAndReturnLobby('撤退してロビーへ戻ります。')">撤退してロビーへ</button>
+        <button id="btn-retreat" class="btn-dark" onclick="finishBattleAndReturnLobby('撤退したためロビーへ戻ります。')">撤退してロビーへ</button>
       </div>
 
-      <div style="margin-top: 14px;">
-        <div style="font-size: 13px; color: var(--text-muted); margin-bottom: 6px;">戦闘ログ</div>
+      <div style="margin-top: 12px;">
+        <div class="muted" style="margin-bottom: 6px;">戦闘ログ</div>
         <div id="battle-log" class="log-box"></div>
       </div>
     </div>
 
     <!-- =========================================================
-         D. スキルツリー画面（A / B / C ルート）
+         C. スキルツリー画面（A / B / C ルート）
          ========================================================= -->
     <div id="screen-skills" class="card" style="display: none;">
       <div class="between">
-        <h2 style="margin: 0;">スキルツリー（A / B / C ルート）</h2>
-        <span class="badge">残りSP: <strong id="skill-sp">0</strong></span>
+        <h2 style="margin: 0; font-size: 18px;">スキルツリー（A / B / C ルート）</h2>
+        <button class="btn-dark" onclick="switchScreen('lobby')">← ロビーへ戻る</button>
       </div>
-      <p class="muted-note">
-        Cルートは防御力を下げて火力を大きく伸ばすハイリスク・ハイリターン枠だよ。
+      <p class="muted">
+        残りSP: <strong id="skill-sp">0</strong> ／ Cルートは防御力を下げて火力を大きく上げる枠だよ。
       </p>
 
       <div class="row" style="margin-bottom: 12px;">
-        <span class="stat-pill" id="skill-stat-hp">最大HP: -</span>
-        <span class="stat-pill" id="skill-stat-atk">攻撃力: -</span>
-        <span class="stat-pill" id="skill-stat-def">防御力: -</span>
-        <button onclick="resetSkillsRefundSp()">SPリセット</button>
+        <span class="pill">HP: <strong id="skill-stat-hp">-</strong></span>
+        <span class="pill">攻: <strong id="skill-stat-atk">-</strong></span>
+        <span class="pill">防: <strong id="skill-stat-def">-</strong></span>
+        <button class="btn-dark" onclick="resetSkillsRefundSp()">SPリセット</button>
       </div>
 
       <div id="skill-tree-grid" class="grid-3"></div>
     </div>
 
     <!-- =========================================================
-         E. オンラインランキング・名前変更画面
+         D. オンライン番付・名前変更画面
          ========================================================= -->
     <div id="screen-ranking" class="card" style="display: none;">
       <div class="between">
-        <h2 style="margin: 0;">オンライン番付＆名前変更</h2>
-        <span class="badge" id="online-status-badge">ローカル仮同期モード</span>
+        <h2 style="margin: 0; font-size: 18px;">称号・クリアタイム番付</h2>
+        <button class="btn-dark" onclick="switchScreen('lobby')">← ロビーへ戻る</button>
       </div>
-      <p class="muted-note">
-        プレイヤー同士のクリアタイム番付用画面だよ。通信APIをつなぐだけでそのままオンライン同期できるようにしてあるよ。
+      <p class="muted">
+        プレイヤー同士のクリアタイム番付用画面だよ。自分のパイロット名を変更して保存できるよ。
       </p>
 
       <div class="row">
@@ -315,6 +345,10 @@
       <div id="name-save-msg" style="margin-top: 8px; font-size: 13px; color: var(--accent-green);"></div>
 
       <div style="margin-top: 14px;">
+        <div class="between" style="margin-bottom: 6px;">
+          <strong style="font-size: 14px;">クリアタイムランキング</strong>
+          <span class="badge" id="online-status-badge">ローカル仮同期モード</span>
+        </div>
         <div id="ranking-list" class="log-box"></div>
       </div>
     </div>
@@ -322,45 +356,48 @@
 
   <script>
     /* =========================================================
-       1. 設定・定数（機体6〜7種・弾丸6〜7種・敵強化・スキル・イベント追加用）
+       1. 設定・定数（機体6〜7種・弾丸6〜7種・敵バランス・スキル・イベント用）
        ========================================================= */
-    const STORAGE_KEY = 'floating_castle_fighter_save_v04';
+    const STORAGE_KEY = 'floating_castle_fighter_save_v05';
 
     const ONLINE_RANKING_CONFIG = {
       enabled: false,
       endpointUrl: '',
-      returnToLobbyDelayMs: 900
+      returnToLobbyDelayMs: 850
     };
 
     const GAME_CONFIG = {
       defaultPilotName: '星見の旅人',
       basePlayerStats: {
-        maxHp: 140,
-        atk: 40,
+        maxHp: 160,
+        atk: 45,
         def: 20
       },
+      // 敵機体数ルール（基本3機／50回目から少しずつ増やす）
       enemyCountRule: {
         baseCount: 3,
         increaseStartBattle: 50,
         stepBattles: 10,
         maxEnemies: 8
       },
+      // 敵の強さ（以前より少し強め程度で、強すぎて詰まらないバランス）
       enemyPowerRule: {
-        baseHp: 140,
-        hpPerBattle: 18,
-        baseAtk: 24,
-        atkPerBattle: 2.5,
-        post50MultiplierStep: 0.04
+        baseHp: 85,
+        hpPerBattle: 7,
+        baseAtk: 13,
+        atkPerBattle: 1.0,
+        post50MultiplierStep: 0.03
       },
+      // スキルツリー（A: 攻撃 / B: 防御・HP / C: 防御ダウン＋火力アップ）
       skillTree: [
         {
           id: 'routeA',
           title: 'Aルート：天狼・火力',
           accent: 'var(--accent-red)',
           nodes: [
-            { id: 'a1', name: 'A-1 星導照準', cost: 1, desc: '攻撃力 +15', bonus: { hp: 0, atk: 15, def: 0 } },
-            { id: 'a2', name: 'A-2 軌道予測', cost: 2, desc: '攻撃力 +30', bonus: { hp: 0, atk: 30, def: 0 } },
-            { id: 'a3', name: 'A-3 オリオン重砲', cost: 3, desc: '攻撃力 +55 / HP +20', bonus: { hp: 20, atk: 55, def: 0 } }
+            { id: 'a1', name: 'A-1 星導照準', cost: 1, desc: '攻撃 +15', bonus: { hp: 0, atk: 15, def: 0 } },
+            { id: 'a2', name: 'A-2 軌道予測', cost: 2, desc: '攻撃 +28', bonus: { hp: 0, atk: 28, def: 0 } },
+            { id: 'a3', name: 'A-3 オリオン重砲', cost: 3, desc: '攻撃 +45 / HP +20', bonus: { hp: 20, atk: 45, def: 0 } }
           ]
         },
         {
@@ -368,9 +405,9 @@
           title: 'Bルート：聖盾・装甲',
           accent: 'var(--accent-blue)',
           nodes: [
-            { id: 'b1', name: 'B-1 星晶フレーム', cost: 1, desc: 'HP +40 / 防御 +6', bonus: { hp: 40, atk: 0, def: 6 } },
-            { id: 'b2', name: 'B-2 アイギス障壁', cost: 2, desc: 'HP +80 / 防御 +12', bonus: { hp: 80, atk: 0, def: 12 } },
-            { id: 'b3', name: 'B-3 恒星要塞装甲', cost: 3, desc: 'HP +140 / 防御 +20', bonus: { hp: 140, atk: 0, def: 20 } }
+            { id: 'b1', name: 'B-1 星晶フレーム', cost: 1, desc: 'HP +35 / 防御 +5', bonus: { hp: 35, atk: 0, def: 5 } },
+            { id: 'b2', name: 'B-2 アイギス障壁', cost: 2, desc: 'HP +70 / 防御 +10', bonus: { hp: 70, atk: 0, def: 10 } },
+            { id: 'b3', name: 'B-3 恒星要塞装甲', cost: 3, desc: 'HP +120 / 防御 +16', bonus: { hp: 120, atk: 0, def: 16 } }
           ]
         },
         {
@@ -378,9 +415,9 @@
           title: 'Cルート：背水・火力特化',
           accent: 'var(--accent-gold)',
           nodes: [
-            { id: 'c1', name: 'C-1 紅蓮の代償', cost: 1, desc: '攻撃 +28 / 防御 -6', bonus: { hp: 0, atk: 28, def: -6 } },
-            { id: 'c2', name: 'C-2 限界加速', cost: 2, desc: '攻撃 +55 / 防御 -12', bonus: { hp: 0, atk: 55, def: -12 } },
-            { id: 'c3', name: 'C-3 玻璃の超新星', cost: 3, desc: '攻撃 +95 / 防御 -18', bonus: { hp: 0, atk: 95, def: -18 } }
+            { id: 'c1', name: 'C-1 紅蓮の代償', cost: 1, desc: '攻撃 +25 / 防御 -5', bonus: { hp: 0, atk: 25, def: -5 } },
+            { id: 'c2', name: 'C-2 限界加速', cost: 2, desc: '攻撃 +48 / 防御 -10', bonus: { hp: 0, atk: 48, def: -10 } },
+            { id: 'c3', name: 'C-3 玻璃の超新星', cost: 3, desc: '攻撃 +80 / 防御 -15', bonus: { hp: 0, atk: 80, def: -15 } }
           ]
         }
       ],
@@ -399,7 +436,10 @@
         pilotName: GAME_CONFIG.defaultPilotName,
         st: 1000,
         sp: 6,
+        crystals: 3,
+        towerFloor: 1,
         battleCount: 0,
+        soundOn: true,
         bestTimeSec: null,
         bestTimeText: '未記録',
         unlockedSkills: []
@@ -437,7 +477,13 @@
       playerState = createInitialState();
       saveGameData();
       updateAllUI();
-      appendLog('セーブデータを初期状態に戻したよ。');
+      showNotice('セーブデータを初期化したよ。');
+    }
+
+    function toggleSound() {
+      playerState.soundOn = !playerState.soundOn;
+      saveGameData();
+      updateAllUI();
     }
 
     function getComputedPlayerStats() {
@@ -456,8 +502,8 @@
       });
 
       return {
-        maxHp: Math.max(50, maxHp),
-        atk: Math.max(10, atk),
+        maxHp: Math.max(60, maxHp),
+        atk: Math.max(15, atk),
         def: Math.max(0, def)
       };
     }
@@ -478,23 +524,27 @@
       }
     }
 
+    function showNotice(text) {
+      const el = document.getElementById('lobby-notice');
+      if (el) el.textContent = text;
+    }
+
     function updateAllUI() {
       const stats = getComputedPlayerStats();
 
-      document.getElementById('hdr-pilot').textContent = playerState.pilotName;
-      document.getElementById('hdr-battles').textContent = playerState.battleCount;
-      document.getElementById('hdr-st').textContent = playerState.st;
-      document.getElementById('hdr-sp').textContent = playerState.sp;
-
-      document.getElementById('lobby-stat-hp').textContent = `最大HP: ${stats.maxHp}`;
-      document.getElementById('lobby-stat-atk').textContent = `攻撃力: ${stats.atk}`;
-      document.getElementById('lobby-stat-def').textContent = `防御力: ${stats.def}`;
-      document.getElementById('lobby-best-time').textContent = `最速タイム: ${playerState.bestTimeText}`;
+      document.getElementById('lobby-pilot-badge').textContent = playerState.pilotName;
+      document.getElementById('lobby-tower').textContent = playerState.towerFloor;
+      document.getElementById('lobby-st').textContent = playerState.st;
+      document.getElementById('lobby-sp').textContent = playerState.sp;
+      document.getElementById('lobby-crystal').textContent = playerState.crystals;
+      document.getElementById('btn-sound').textContent = playerState.soundOn ? '音ON' : '音OFF';
+      document.getElementById('lobby-best-time').textContent =
+        `100層最速タイム: ${playerState.bestTimeText}（通算交戦: ${playerState.battleCount}回）`;
 
       document.getElementById('skill-sp').textContent = playerState.sp;
-      document.getElementById('skill-stat-hp').textContent = `最大HP: ${stats.maxHp}`;
-      document.getElementById('skill-stat-atk').textContent = `攻撃力: ${stats.atk}`;
-      document.getElementById('skill-stat-def').textContent = `防御力: ${stats.def}`;
+      document.getElementById('skill-stat-hp').textContent = stats.maxHp;
+      document.getElementById('skill-stat-atk').textContent = stats.atk;
+      document.getElementById('skill-stat-def').textContent = stats.def;
 
       renderSkillTreeUI();
       renderRankingUI();
@@ -518,9 +568,9 @@
       returnTimerId: null,
       battleNumber: 1,
       startTimeMs: 0,
-      playerHp: 140,
-      playerMaxHp: 140,
-      playerAtk: 40,
+      playerHp: 160,
+      playerMaxHp: 160,
+      playerAtk: 45,
       playerDef: 20,
       enemies: [],
       rewardSt: 0,
@@ -534,39 +584,52 @@
       return Math.min(maxEnemies, baseCount + extra);
     }
 
-    function createEnemiesForBattle(battleNumber) {
+    function createEnemiesForBattle(battleNumber, modeScale = 1) {
       const count = calculateEnemyCount(battleNumber);
       const { baseHp, hpPerBattle, baseAtk, atkPerBattle, post50MultiplierStep } = GAME_CONFIG.enemyPowerRule;
       const post50Steps = battleNumber >= 50 ? Math.floor((battleNumber - 50) / 10) + 1 : 0;
-      const scaleMult = 1 + post50Steps * post50MultiplierStep;
+      const scaleMult = (1 + post50Steps * post50MultiplierStep) * modeScale;
 
       const list = [];
       for (let i = 0; i < count; i++) {
-        const hp = Math.round((baseHp + battleNumber * hpPerBattle + i * 25) * scaleMult);
-        const atk = Math.round((baseAtk + battleNumber * atkPerBattle + i * 3) * scaleMult);
+        const hp = Math.round((baseHp + battleNumber * hpPerBattle + i * 12) * scaleMult);
+        const atk = Math.round((baseAtk + battleNumber * atkPerBattle + i * 2) * scaleMult);
         list.push({
           id: i + 1,
-          name: `重装迎撃機 #${i + 1}`,
+          name: `迎撃ドローン #${i + 1}`,
           hp,
           maxHp: hp,
           atk,
-          rewardSt: 100 + battleNumber * 5,
+          rewardSt: 90 + battleNumber * 4,
           rewardSp: 1
         });
       }
       return list;
     }
 
-    function startBattle() {
+    function startBattle(mode = 'area') {
       if (battleState.returnTimerId) {
         clearTimeout(battleState.returnTimerId);
         battleState.returnTimerId = null;
       }
 
       playerState.battleCount += 1;
-      saveGameData();
-
       const stats = getComputedPlayerStats();
+
+      let modeLabel = '';
+      let modeScale = 1;
+      if (mode === 'tower') {
+        const floor = Number(document.getElementById('select-tower')?.value || playerState.towerFloor || 1);
+        modeLabel = `星屑の螺旋塔 第${floor}層`;
+        modeScale = 1 + Math.min(1.5, floor * 0.01);
+        playerState.towerFloor = Math.min(100, Math.max(playerState.towerFloor, floor));
+      } else {
+        const areaName = document.getElementById('select-area')?.value || '霜冠の峰宙域（上級）';
+        modeLabel = `宙域出撃：${areaName}`;
+        modeScale = areaName.includes('高難度') ? 1.2 : areaName.includes('上級') ? 1.08 : 1.0;
+      }
+
+      saveGameData();
 
       battleState.battleNumber = playerState.battleCount;
       battleState.active = true;
@@ -580,13 +643,14 @@
       battleState.playerAtk = stats.atk;
       battleState.playerDef = stats.def;
 
-      battleState.enemies = createEnemiesForBattle(battleState.battleNumber);
+      battleState.enemies = createEnemiesForBattle(battleState.battleNumber, modeScale);
       battleState.rewardSt = battleState.enemies.reduce((sum, e) => sum + e.rewardSt, 0);
       battleState.rewardSp = battleState.enemies.reduce((sum, e) => sum + e.rewardSp, 0);
 
       switchScreen('battle');
 
       document.getElementById('battle-count-label').textContent = battleState.battleNumber;
+      document.getElementById('battle-mode-label').textContent = modeLabel;
       document.getElementById('battle-status').textContent = '交戦中';
       document.getElementById('btn-attack').disabled = false;
       document.getElementById('btn-retreat').disabled = false;
@@ -594,7 +658,7 @@
 
       renderBattleUI();
       appendLog(
-        `第${battleState.battleNumber}戦 開始！敵機体 ${battleState.enemies.length} 機が出現！（攻:${battleState.playerAtk} / 防:${battleState.playerDef}）`
+        `${modeLabel}（第${battleState.battleNumber}戦）開始！敵 ${battleState.enemies.length} 機が出現！（攻:${battleState.playerAtk} / 防:${battleState.playerDef}）`
       );
     }
 
@@ -654,11 +718,11 @@
       const aliveEnemies = battleState.enemies.filter((e) => e.hp > 0);
       let totalEnemyDmg = 0;
       aliveEnemies.forEach((enemy) => {
-        const mitigated = Math.max(4, enemy.atk - Math.floor(battleState.playerDef * 0.5));
+        const mitigated = Math.max(3, enemy.atk - Math.floor(battleState.playerDef * 0.6));
         battleState.playerHp = Math.max(0, battleState.playerHp - mitigated);
         totalEnemyDmg += mitigated;
       });
-      appendLog(`敵機体 ${aliveEnemies.length} 機から合計 ${totalEnemyDmg} のダメージ！`);
+      appendLog(`敵 ${aliveEnemies.length} 機から合計 ${totalEnemyDmg} のダメージ！`);
       renderBattleUI();
 
       if (battleState.playerHp <= 0) {
@@ -721,7 +785,6 @@
       document.getElementById('btn-retreat').disabled = true;
 
       if (customMessage) appendLog(customMessage);
-
       if (battleState.returnTimerId) clearTimeout(battleState.returnTimerId);
 
       battleState.returnTimerId = setTimeout(() => {
@@ -762,9 +825,9 @@
               }
 
               return `
-                <div class="sub-card skill-node ${isUnlocked ? 'unlocked' : ''}">
+                <div class="sub-card" style="${isUnlocked ? 'border-color: var(--accent-green);' : ''}">
                   <strong>${node.name}</strong>
-                  <div style="font-size: 12px; color: var(--text-muted); margin: 4px 0 8px;">${node.desc}</div>
+                  <div class="muted" style="margin: 4px 0 8px;">${node.desc}</div>
                   ${btnHtml}
                 </div>
               `;
@@ -773,7 +836,7 @@
 
           return `
             <div class="sub-card" style="border-top: 3px solid ${route.accent};">
-              <h3 style="margin-top: 0; font-size: 15px;">${route.title}</h3>
+              <h3 style="margin: 0 0 8px; font-size: 15px;">${route.title}</h3>
               ${nodesHtml}
             </div>
           `;
