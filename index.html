@@ -117,17 +117,16 @@
     .btn-purple { background: #7e22ce; }
     .btn-dark { background: #1e293b; border: 1px solid var(--panel-border); }
 
-    select, input[type="text"] {
+    input[type="text"] {
       background: #0b1120;
       color: var(--text-main);
       border: 1px solid var(--panel-border);
       border-radius: 8px;
       padding: 10px 12px;
       font-size: 14px;
+      flex: 1;
+      min-width: 180px;
     }
-
-    select { flex: 1; min-width: 190px; }
-    input[type="text"] { flex: 1; min-width: 180px; }
 
     .log-box {
       background: #090d18;
@@ -191,20 +190,15 @@
         </div>
       </div>
 
-      <!-- A-2. 階層出撃（到達した層だけ表示・先の層は出さない） -->
+      <!-- A-2. 階層出撃（最新層へ出撃） -->
       <div class="card">
         <h3 style="margin: 0 0 6px; font-size: 16px;">星屑の螺旋塔（全100層）</h3>
         <p class="muted" style="margin: 0 0 10px;">
-          到達した層だけが下に表示されるよ。2・5の倍数はボス、10層ごとに強化、20層〜敵専用攻撃、50層〜人数増、60層〜一斉攻撃！
+          2・5の倍数はボス、10層ごとに強化、20層〜敵専用攻撃、50層〜人数増、60層〜一斉攻撃！
         </p>
 
-        <div class="row" style="margin-bottom: 10px;">
-          <select id="select-tower"></select>
-          <button class="btn-blue" onclick="startTowerBattle()">選択した層へ出撃</button>
-        </div>
-
         <div class="row" style="margin-bottom: 8px;">
-          <button class="btn-green" onclick="startNextFloorBattle()">最新層（第<span id="next-floor-label">1</span>層）へ</button>
+          <button class="btn-green" onclick="startNextFloorBattle()">第<span id="next-floor-label">1</span>層へ出撃</button>
         </div>
 
         <div class="muted" id="lobby-best-time">
@@ -363,9 +357,9 @@
 
   <script>
     /* =========================================================
-       1. 設定・定数（敵HP平均1万・攻撃+20・敵タイプ・リバース・スキル）
+       1. 設定・定数（初期HP平均1,000・階層変化・攻撃+20・敵タイプ）
        ========================================================= */
-    const STORAGE_KEY = 'floating_castle_fighter_save_v09';
+    const STORAGE_KEY = 'floating_castle_fighter_save_v010';
 
     const ONLINE_RANKING_CONFIG = {
       enabled: false,
@@ -399,8 +393,8 @@
       // 敵タイプ定義（標準型 / 攻撃力特化型 / 重装甲型）
       enemyTypes: [
         { id: 'normal', label: '標準型', hpMult: 1.0, atkMult: 1.0, name: '迎撃機体' },
-        { id: 'striker', label: '攻撃特化', hpMult: 0.72, atkMult: 1.5, name: '強襲ストライカー' },
-        { id: 'tank', label: '重装甲', hpMult: 1.45, atkMult: 0.8, name: '要塞シールド機' }
+        { id: 'striker', label: '攻撃特化', hpMult: 0.75, atkMult: 1.5, name: '強襲ストライカー' },
+        { id: 'tank', label: '重装甲', hpMult: 1.4, atkMult: 0.8, name: '要塞シールド機' }
       ],
 
       // 敵専用攻撃（20層以降で解禁）
@@ -501,7 +495,7 @@
     function resetSaveData() {
       playerState = createInitialState();
       saveGameData();
-      updateAllUI(true);
+      updateAllUI();
       showLobbyNotice('セーブデータを初期化したよ。');
     }
 
@@ -589,13 +583,13 @@
     /* =========================================================
        3. 画面切り替え・UI描画
        ========================================================= */
-    function switchScreen(screenName, selectLatestFloor = false) {
+    function switchScreen(screenName) {
       document.getElementById('screen-lobby').style.display = screenName === 'lobby' ? 'block' : 'none';
       document.getElementById('screen-battle').style.display = screenName === 'battle' ? 'block' : 'none';
       document.getElementById('screen-skills').style.display = screenName === 'skills' ? 'block' : 'none';
       document.getElementById('screen-ranking').style.display = screenName === 'ranking' ? 'block' : 'none';
 
-      updateAllUI(selectLatestFloor);
+      updateAllUI();
       if (screenName === 'ranking') {
         document.getElementById('input-pilot-name').value = playerState.pilotName;
         refreshOnlineRanking();
@@ -619,29 +613,7 @@
       showLobbyNotice('星辰の回復晶を1個購入したよ！');
     }
 
-    function populateFloorSelect(selectLatest = false) {
-      const sel = document.getElementById('select-tower');
-      if (!sel) return;
-
-      const maxSelectable = Math.max(1, Math.min(100, playerState.maxReachedFloor));
-      const prevVal = Number(sel.value) || maxSelectable;
-
-      let html = '';
-      for (let f = 1; f <= maxSelectable; f++) {
-        const isBoss = (f % 2 === 0) || (f % 5 === 0);
-        const tag = isBoss ? ' [BOSS]' : '';
-        html += `<option value="${f}">第${f}層${tag}</option>`;
-      }
-      sel.innerHTML = html;
-
-      if (selectLatest) {
-        sel.value = String(maxSelectable);
-      } else {
-        sel.value = String(Math.min(maxSelectable, Math.max(1, prevVal)));
-      }
-    }
-
-    function updateAllUI(selectLatestFloor = false) {
+    function updateAllUI() {
       const stats = getComputedPlayerStats();
       const maxLv = getCurrentMaxLevel();
       const req = getRebirthRequirements();
@@ -655,7 +627,6 @@
       document.getElementById('lobby-rebirth').textContent = playerState.rebirthCount;
 
       document.getElementById('next-floor-label').textContent = Math.min(100, playerState.maxReachedFloor);
-      populateFloorSelect(selectLatestFloor);
 
       document.getElementById('enh-max-lv').textContent = maxLv;
       document.getElementById('atk-lv').textContent = playerState.atkLv;
@@ -709,7 +680,7 @@
     }
 
     /* =========================================================
-       4. 階層戦闘システム（敵HP平均10,000・攻撃+20・タイプ分け）
+       4. 階層戦闘システム（初期HP平均1,000・階層で変化・攻撃+20）
        ========================================================= */
     const battleState = {
       active: false,
@@ -745,20 +716,21 @@
       const count = getEnemyCountForFloor(floor);
       const boss = isBossFloor(floor);
       const tier = Math.floor((floor - 1) / 10); // 10層ごとに強化段階UP
-      const tierMult = 1 + tier * 0.35;
+      const tierMult = 1 + tier * 0.25;
+
+      // 最初はHP平均1,000からスタートし、階層が上がるごとに増加
+      const floorHpGrowth = 1 + (floor - 1) * 0.12;
 
       const list = [];
       for (let i = 0; i < count; i++) {
         const isLeaderBoss = boss && i === 0;
-        // 敵タイプを決定（ボス以外は標準・攻撃特化・重装甲を混ぜる）
         const typeDef = isLeaderBoss
-          ? { id: 'boss', label: 'BOSS', hpMult: 1.35, atkMult: 1.2, name: '階層ボス機体' }
+          ? { id: 'boss', label: 'BOSS', hpMult: 1.3, atkMult: 1.2, name: '階層ボス機体' }
           : GAME_CONFIG.enemyTypes[i % GAME_CONFIG.enemyTypes.length];
 
-        // 平均HP 10,000前後ベース ＋ 階層スケーリング
-        const baseHp = (10000 + floor * 250) * typeDef.hpMult;
+        const baseHp = 1000 * floorHpGrowth * typeDef.hpMult;
         // 以前より攻撃力 +20 をベースにスケーリング
-        const baseAtk = ((isLeaderBoss ? 28 : 19) + 20 + floor * 2.0) * typeDef.atkMult;
+        const baseAtk = ((isLeaderBoss ? 26 : 18) + 20 + floor * 1.8) * typeDef.atkMult;
 
         const hp = Math.round(baseHp * tierMult);
         const atk = Math.round(baseAtk * tierMult);
@@ -772,16 +744,11 @@
           hp,
           maxHp: hp,
           atk,
-          rewardSt: Math.round((isLeaderBoss ? 150 : 70) * tierMult),
+          rewardSt: Math.round((isLeaderBoss ? 150 : 70) * tierMult * floorHpGrowth),
           rewardSp: isLeaderBoss ? 1 : 0
         });
       }
       return list;
-    }
-
-    function startTowerBattle() {
-      const floor = Number(document.getElementById('select-tower')?.value || 1);
-      startBattleByFloor(floor);
     }
 
     function startNextFloorBattle() {
@@ -952,7 +919,7 @@
         battleState.resolving = true;
         battleState.turnBusy = false;
         document.getElementById('battle-status').textContent = '敗北・帰還中';
-        finishBattleAndReturnLobby('自軍HPが0になった…ロビーへ戻ります。', false);
+        finishBattleAndReturnLobby('自軍HPが0になった…ロビーへ戻ります。');
         return;
       }
 
@@ -999,10 +966,10 @@
         ` ロビーへ戻ります…`
       );
 
-      finishBattleAndReturnLobby(null, unlockedNext);
+      finishBattleAndReturnLobby(null);
     }
 
-    function finishBattleAndReturnLobby(customMessage, selectLatest = false) {
+    function finishBattleAndReturnLobby(customMessage) {
       battleState.active = false;
       battleState.resolving = true;
       battleState.turnBusy = false;
@@ -1015,7 +982,7 @@
 
       battleState.returnTimerId = setTimeout(() => {
         battleState.returnTimerId = null;
-        switchScreen('lobby', selectLatest);
+        switchScreen('lobby');
       }, ONLINE_RANKING_CONFIG.returnToLobbyDelayMs);
     }
 
@@ -1141,7 +1108,7 @@
         .join('\n');
     }
 
-    updateAllUI(true);
+    updateAllUI();
   </script>
 </body>
 </html>
