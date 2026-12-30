@@ -90,6 +90,12 @@
       color: #7dd3fc;
     }
 
+    .badge-elem {
+      background: rgba(168, 85, 247, 0.18);
+      border-color: rgba(168, 85, 247, 0.65);
+      color: #d8b4fe;
+    }
+
     .pill {
       background: #0b1120;
       border: 1px solid var(--panel-border);
@@ -185,7 +191,7 @@
           <div class="row">
             <h2 style="margin: 0; font-size: 18px;">天空港アストラル</h2>
             <span class="badge" id="lobby-pilot-badge">星見の旅人</span>
-            <span class="badge" style="background: rgba(56, 189, 248, 0.14); border-color: rgba(56, 189, 248, 0.55); color: #7dd3fc;">v0.23</span>
+            <span class="badge" style="background: rgba(56, 189, 248, 0.14); border-color: rgba(56, 189, 248, 0.55); color: #7dd3fc;">v0.24</span>
           </div>
           <div class="row">
             <button class="btn-blue" onclick="manualSaveNow()" style="padding: 6px 10px; font-size: 12px;">手動セーブ</button>
@@ -398,11 +404,12 @@
 
       <div class="sub-card">
         <div class="between" style="margin-bottom: 8px;">
-          <strong>エレメント選択（全8種）</strong>
+          <strong>エレメント選択（全8種・相性あり）</strong>
           <span class="badge" id="hangar-element-badge">-</span>
         </div>
         <div class="grid-4" id="hangar-element-buttons" style="margin-bottom: 8px;"></div>
-        <div class="muted" id="hangar-element-desc"></div>
+        <div class="muted" id="hangar-element-desc" style="margin-bottom: 4px;"></div>
+        <div class="muted" id="hangar-element-matchup"></div>
       </div>
 
       <div class="sub-card">
@@ -428,9 +435,9 @@
 
   <script>
     /* =========================================================
-       1. 設定・定数（v0.23：ルーレット表記変更・8エレメント対応）
+       1. 設定・定数（v0.24：ポケモン風8エレメント相性追加）
        ========================================================= */
-    const STORAGE_KEY = 'floating_castle_fighter_save_v023';
+    const STORAGE_KEY = 'floating_castle_fighter_save_v024';
 
     const ONLINE_RANKING_CONFIG = {
       enabled: false,
@@ -521,6 +528,18 @@
         }
       ],
 
+      // ポケモン風の有利・不利相性表（攻撃側 -> 防御側：1.5倍 / 0.75倍）
+      elementChart: {
+        thermal: { strongAgainst: ['cryogenic', 'metallic'], weakAgainst: ['aqueous', 'thermal'] },
+        aqueous: { strongAgainst: ['thermal', 'crystalline'], weakAgainst: ['cryogenic', 'aqueous'] },
+        cryogenic: { strongAgainst: ['aerial', 'aqueous'], weakAgainst: ['thermal', 'metallic'] },
+        aerial: { strongAgainst: ['metallic', 'crystalline'], weakAgainst: ['cryogenic', 'aerial'] },
+        metallic: { strongAgainst: ['crystalline', 'cryogenic'], weakAgainst: ['thermal', 'aerial'] },
+        crystalline: { strongAgainst: ['umbra', 'thermal'], weakAgainst: ['aqueous', 'metallic'] },
+        luminous: { strongAgainst: ['umbra'], weakAgainst: ['luminous'] },
+        umbra: { strongAgainst: ['luminous'], weakAgainst: ['crystalline', 'umbra'] }
+      },
+
       // 格納庫の機体（特殊能力あり/なし対応）
       hangarUnits: [
         {
@@ -610,7 +629,7 @@
     };
 
     /* =========================================================
-       2. セーブデータ・ステータス計算・リバース処理
+       2. セーブデータ・ステータス計算・リバース処理・属性相性
        ========================================================= */
     let memoryFallbackSave = null;
 
@@ -691,16 +710,40 @@
     let playerState = loadSaveData();
     let onlineRankingCache = [...GAME_CONFIG.sampleOnlineRanking];
 
+    function getElementById(id) {
+      return GAME_CONFIG.elements.find((e) => e.id === id) || GAME_CONFIG.elements[0];
+    }
+
     function getSelectedUnit() {
       return GAME_CONFIG.hangarUnits.find((u) => u.id === playerState.selectedUnitId) || GAME_CONFIG.hangarUnits[0];
     }
 
     function getSelectedElement() {
-      return GAME_CONFIG.elements.find((e) => e.id === playerState.selectedElement) || GAME_CONFIG.elements[0];
+      return getElementById(playerState.selectedElement);
     }
 
     function formatElementName(el) {
       return `${el.label}（${el.subName}）`;
+    }
+
+    function getElementMultiplier(attackerElementId, defenderElementId) {
+      const chart = GAME_CONFIG.elementChart[attackerElementId];
+      if (!chart) return { mult: 1.0, label: '等倍' };
+      if (chart.strongAgainst.includes(defenderElementId)) {
+        return { mult: 1.5, label: 'こうかは ばつぐんだ！（1.5倍）' };
+      }
+      if (chart.weakAgainst.includes(defenderElementId)) {
+        return { mult: 0.75, label: 'いまひとつの ようだ…（0.75倍）' };
+      }
+      return { mult: 1.0, label: '等倍' };
+    }
+
+    function getElementMatchupSummary(elementId) {
+      const chart = GAME_CONFIG.elementChart[elementId];
+      if (!chart) return '';
+      const strongNames = chart.strongAgainst.map((id) => getElementById(id).label).join('・') || 'なし';
+      const weakNames = chart.weakAgainst.map((id) => getElementById(id).label).join('・') || 'なし';
+      return `ばつぐん(1.5倍)：${strongNames} ／ いまひとつ(0.75倍)：${weakNames}`;
     }
 
     function saveGameData(reasonText) {
@@ -807,7 +850,6 @@
       atk += playerState.rebirthCount * GAME_CONFIG.rebirth.permAtkBonusPerRebirth;
       def += playerState.rebirthCount * GAME_CONFIG.rebirth.permDefBonusPerRebirth;
 
-      // 格納庫：選択機体と特殊能力あり/なし
       const unit = getSelectedUnit();
       maxHp += unit.baseBonus.hp || 0;
       atk += unit.baseBonus.atk || 0;
@@ -818,7 +860,6 @@
       atk += modeBonus.atk || 0;
       def += modeBonus.def || 0;
 
-      // 格納庫：8エレメント補正
       const el = getSelectedElement();
       maxHp += el.bonus.hp || 0;
       atk += el.bonus.atk || 0;
@@ -888,6 +929,9 @@
 
       const elDesc = document.getElementById('hangar-element-desc');
       if (elDesc) elDesc.textContent = `${formatElementName(element)}：${element.desc}`;
+
+      const elMatch = document.getElementById('hangar-element-matchup');
+      if (elMatch) elMatch.textContent = getElementMatchupSummary(element.id);
 
       const abBadge = document.getElementById('hangar-ability-badge');
       if (abBadge) {
@@ -1057,10 +1101,7 @@
     }
 
     /* =========================================================
-       4. 階層戦闘システム
-          - 第1層: 敵全機 HP 150 / 攻撃力 15 固定
-          - 2〜10層: 平均HP 1,000
-          - 11〜20層: 平均HP 2,000（以降10層ごとに +1,000）
+       4. 階層戦闘システム（ポケモン風属性相性対応）
        ========================================================= */
     const battleState = {
       active: false,
@@ -1077,6 +1118,7 @@
       playerMaxHp: 150,
       playerAtk: 36,
       playerDef: 14,
+      playerElementId: 'thermal',
       enemies: [],
       rewardSt: 0,
       rewardSp: 0
@@ -1098,18 +1140,26 @@
       return (bandIndex + 1) * 1000;
     }
 
+    function pickEnemyElement(floor, index) {
+      const elements = GAME_CONFIG.elements;
+      return elements[(floor + index) % elements.length];
+    }
+
     function createEnemiesForFloor(floor) {
       const count = getEnemyCountForFloor(floor);
 
-      // 第1層は全機 HP 150 / 攻撃力 15 固定
+      // 第1層は全機 HP 150 / 攻撃力 15 固定（属性は順番に付与して相性を試せるように）
       if (floor === 1) {
         const list = [];
         for (let i = 0; i < count; i++) {
+          const elem = pickEnemyElement(floor, i);
           list.push({
             id: i + 1,
             name: `第1層 迎撃機体 #${i + 1}`,
             typeId: 'normal',
             typeLabel: '第1層',
+            elementId: elem.id,
+            elementLabel: elem.label,
             isBoss: false,
             hp: 150,
             maxHp: 150,
@@ -1133,6 +1183,7 @@
           ? { id: 'boss', label: 'BOSS', hpMult: 1.3, atkMult: 1.2, name: '階層ボス機体' }
           : GAME_CONFIG.enemyTypes[i % GAME_CONFIG.enemyTypes.length];
 
+        const elem = pickEnemyElement(floor, i);
         const rawHp = avgHp * typeDef.hpMult;
         const atk = Math.max(1, Math.round(((isLeaderBoss ? 26 : 18) + 20 + bandIndex * 12) * typeDef.atkMult));
 
@@ -1141,6 +1192,8 @@
           name: isLeaderBoss ? typeDef.name : `${typeDef.name} #${i + 1}`,
           typeId: typeDef.id,
           typeLabel: typeDef.label,
+          elementId: elem.id,
+          elementLabel: elem.label,
           isBoss: isLeaderBoss,
           hp: Math.round(rawHp),
           maxHp: Math.round(rawHp),
@@ -1200,6 +1253,7 @@
       battleState.playerHp = stats.maxHp;
       battleState.playerAtk = stats.atk;
       battleState.playerDef = stats.def;
+      battleState.playerElementId = element.id;
 
       battleState.enemies = createEnemiesForFloor(floor);
       battleState.rewardSt = battleState.enemies.reduce((s, e) => s + e.rewardSt, 0);
@@ -1215,11 +1269,11 @@
       document.getElementById('btn-retreat').disabled = false;
       document.getElementById('battle-log').textContent = '';
 
-      const rules = [];
+      const rules = ['相性：ばつぐん1.5倍 / いまひとつ0.75倍'];
       if (floor === 1) {
-        rules.push('第1層：敵HP150 / 攻撃15 固定');
+        rules.unshift('第1層：敵HP150 / 攻撃15 固定');
       } else {
-        rules.push(`平均HP ${getBandAverageHp(floor).toLocaleString()}`);
+        rules.unshift(`平均HP ${getBandAverageHp(floor).toLocaleString()}`);
         if (floor >= 20) rules.push('敵専用攻撃あり');
         if (floor >= 50) rules.push('敵増数あり');
         if (floor >= 60) rules.push('一斉攻撃あり');
@@ -1253,12 +1307,19 @@
             e.typeId === 'striker' ? 'badge badge-type-atk' :
             e.typeId === 'tank' ? 'badge badge-type-tank' : 'badge';
 
+          const matchup = getElementMultiplier(battleState.playerElementId, e.elementId);
+          const hint = e.hp > 0 && matchup.mult !== 1.0
+            ? `<span class="badge" style="font-size:11px;padding:1px 7px;">${matchup.mult > 1 ? '有利 1.5x' : '不利 0.75x'}</span>`
+            : '';
+
           return `
             <div class="sub-card">
               <div class="between">
                 <div class="row">
                   <strong>${e.isBoss ? '★ ' : ''}${e.name}</strong>
+                  <span class="badge badge-elem" style="font-size: 11px; padding: 1px 7px;">${e.elementLabel}</span>
                   <span class="${badgeClass}" style="font-size: 11px; padding: 1px 7px;">${e.typeLabel}</span>
+                  ${hint}
                 </div>
                 <span style="font-size: 13px; color: ${e.hp > 0 ? 'var(--text-main)' : 'var(--text-muted)'};">${status}</span>
               </div>
@@ -1296,9 +1357,12 @@
         const atkMult = battleState.jammedTurns > 0 ? 0.75 : 1.0;
         if (battleState.jammedTurns > 0) battleState.jammedTurns -= 1;
 
-        const dmg = Math.max(1, Math.round(battleState.playerAtk * atkMult));
+        const matchup = getElementMultiplier(battleState.playerElementId, target.elementId);
+        const dmg = Math.max(1, Math.round(battleState.playerAtk * atkMult * matchup.mult));
         target.hp = Math.max(0, target.hp - dmg);
-        appendLog(`${target.name} に ${dmg} のダメージ！${atkMult < 1 ? '（攪乱中）' : ''}`);
+
+        const effText = matchup.mult !== 1.0 ? `（${matchup.label}）` : '';
+        appendLog(`${target.name}[${target.elementLabel}] に ${dmg} のダメージ！${effText}${atkMult < 1 ? '（攪乱中）' : ''}`);
         if (target.hp <= 0) {
           playerState.totalKills += 1;
           appendLog(`${target.name} を撃破！`);
@@ -1318,23 +1382,26 @@
       if (isAllOutAttack) {
         let total = 0;
         alive.forEach((e) => {
-          const dmg = Math.max(4, Math.round(e.atk * 1.1 - battleState.playerDef * 0.5));
+          const enemyMatchup = getElementMultiplier(e.elementId, battleState.playerElementId);
+          const dmg = Math.max(4, Math.round((e.atk * 1.1 - battleState.playerDef * 0.5) * enemyMatchup.mult));
           battleState.playerHp = Math.max(0, battleState.playerHp - dmg);
           total += dmg;
         });
         appendLog(`【一斉攻撃】敵全 ${alive.length} 機が同時砲撃！合計 ${total} のダメージ！`);
       } else {
         const attacker = alive[0];
-        let dmg = Math.max(4, attacker.atk - Math.floor(battleState.playerDef * 0.6));
+        const enemyMatchup = getElementMultiplier(attacker.elementId, battleState.playerElementId);
+        let dmg = Math.max(4, Math.round((attacker.atk - Math.floor(battleState.playerDef * 0.6)) * enemyMatchup.mult));
 
         if (battleState.floor >= 20 && Math.random() < 0.35) {
           const move = GAME_CONFIG.enemySpecialMoves[Math.floor(Math.random() * GAME_CONFIG.enemySpecialMoves.length)];
           const effectiveDef = battleState.playerDef * (1 - (move.pierceRate || 0));
-          dmg = Math.max(6, Math.round(attacker.atk * move.powerMult - effectiveDef * 0.6));
+          dmg = Math.max(6, Math.round((attacker.atk * move.powerMult - effectiveDef * 0.6) * enemyMatchup.mult));
           if (move.jamTurns) battleState.jammedTurns = Math.max(battleState.jammedTurns, move.jamTurns);
-          appendLog(`【敵専用技】${attacker.name} の「${move.name}」！${dmg} のダメージ！`);
+          appendLog(`【敵専用技】${attacker.name}[${attacker.elementLabel}] の「${move.name}」！${dmg} のダメージ！`);
         } else {
-          appendLog(`${attacker.name} の攻撃！${dmg} のダメージ！`);
+          const effText = enemyMatchup.mult !== 1.0 ? `（${enemyMatchup.label}）` : '';
+          appendLog(`${attacker.name}[${attacker.elementLabel}] の攻撃！${dmg} のダメージ！${effText}`);
         }
 
         battleState.playerHp = Math.max(0, battleState.playerHp - dmg);
@@ -1528,7 +1595,7 @@
       ];
       combined.sort((a, b) => {
         const aHas = typeof a.timeSec === 'number' && a.timeSec > 0;
-        const bHas = typeof b.timeSec === 'number' && b.timeSec > 0;
+        const bHas = typeof b.timeSec === 'number' && a.timeSec > 0;
         if (aHas && bHas) return a.timeSec - b.timeSec;
         if (aHas) return -1;
         if (bHas) return 1;
