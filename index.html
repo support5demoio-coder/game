@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>浮遊城 戦闘機（開発版v0.1）</title>
+  <title>浮遊城 戦闘機（開発版v0.2）</title>
   <style>
     /* =========================================================
        0. スタイル設定（テーマカラー・レイアウト・ボタン）
@@ -132,6 +132,14 @@
     .hp-bar.enemy {
       background: linear-gradient(90deg, #ef4444, #f59e0b);
     }
+
+    .enemy-item {
+      background: #0b1120;
+      border: 1px solid var(--panel-border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin-bottom: 8px;
+    }
   </style>
 </head>
 <body>
@@ -146,14 +154,15 @@
           <span class="badge" id="hdr-pilot">星見の旅人</span>
         </div>
         <div class="row" style="font-size: 13px;">
+          <span>交戦回数: <strong id="hdr-battles">0</strong></span>
           <span>資金: <strong id="hdr-st">0</strong> St</span>
           <span>SP: <strong id="hdr-sp">0</strong></span>
         </div>
       </div>
       <div class="row" style="margin-top: 12px;">
         <button class="btn-blue" onclick="switchScreen('lobby')">ロビー</button>
-        <button class="btn-green" onclick="switchScreen('battle')">戦闘テスト</button>
-        <button class="btn-gold" onclick="switchScreen('ranking')">ランキング・名前変更</button>
+        <button class="btn-green" onclick="startBattle()">出撃（戦闘開始）</button>
+        <button class="btn-gold" onclick="switchScreen('ranking')">オンライン番付・名前変更</button>
         <button class="btn-purple" onclick="resetSaveData()">セーブ初期化</button>
       </div>
     </div>
@@ -164,40 +173,41 @@
     <div id="screen-lobby" class="card">
       <h2>天空港アストラル（ロビー）</h2>
       <p style="color: var(--text-muted); font-size: 14px;">
-        今後のアプデで「格納庫・機体弾丸追加」「A/B/Cスキルツリー」「カジノ」「模擬決闘」をここへ順次つなげていくよ。
+        戦闘が終わると自動でここ（ロビー）へ戻ってくるよ。<br />
+        敵機体は基本3機で出現し、50回目以降から少しずつ数が増えていく設計になっているよ。
       </p>
       <div class="row">
-        <button class="btn-green" onclick="startBattle()">模擬戦闘を開始する</button>
-        <button class="btn-gold" onclick="switchScreen('ranking')">番付で名前を変更する</button>
+        <button class="btn-green" onclick="startBattle()">出撃する</button>
+        <button class="btn-gold" onclick="switchScreen('ranking')">番付を見る・名前を変える</button>
       </div>
     </div>
 
     <!-- =========================================================
-         C. 戦闘画面（報酬多重獲得防止・Cルート補正の土台）
+         C. 戦闘画面（3機基本／50回目以降増数／終了後ロビー帰還）
          ========================================================= -->
     <div id="screen-battle" class="card" style="display: none;">
       <div class="row" style="justify-content: space-between;">
-        <h2 style="margin: 0;">交戦エリア</h2>
+        <h2 style="margin: 0;">交戦エリア（第<span id="battle-count-label">1</span>戦）</h2>
         <span class="badge" id="battle-status">待機中</span>
       </div>
 
       <div style="margin-top: 12px;">
-        <div>自軍HP: <strong id="player-hp">100</strong> / <strong id="player-maxhp">100</strong></div>
+        <div>自軍HP: <strong id="player-hp">120</strong> / <strong id="player-maxhp">120</strong></div>
         <div class="hp-bar-wrap">
           <div class="hp-bar" id="player-hp-bar" style="width: 100%;"></div>
         </div>
       </div>
 
-      <div style="margin-top: 12px;">
-        <div>敵機HP: <strong id="enemy-hp">120</strong> / <strong id="enemy-maxhp">120</strong></div>
-        <div class="hp-bar-wrap">
-          <div class="hp-bar enemy" id="enemy-hp-bar" style="width: 100%;"></div>
+      <div style="margin-top: 14px;">
+        <div style="font-size: 13px; color: var(--text-muted); margin-bottom: 6px;">
+          出現敵機体（残り <strong id="enemy-alive-count">0</strong> / <strong id="enemy-total-count">0</strong> 機）
         </div>
+        <div id="enemy-list"></div>
       </div>
 
       <div class="grid-2" style="margin-top: 14px;">
         <button id="btn-attack" class="btn-red" onclick="onAttackButton()">攻撃する</button>
-        <button id="btn-rebattle" class="btn-blue" onclick="startBattle()">次の敵と戦う</button>
+        <button id="btn-retreat" class="btn-blue" onclick="finishBattleAndReturnLobby('撤退したためロビーへ帰還します。')">撤退してロビーへ</button>
       </div>
 
       <div style="margin-top: 14px;">
@@ -207,21 +217,25 @@
     </div>
 
     <!-- =========================================================
-         D. ランキング・パイロット名変更画面
+         D. オンラインランキング・パイロット名変更画面
          ========================================================= -->
     <div id="screen-ranking" class="card" style="display: none;">
-      <h2>螺旋塔 番付＆パイロット名設定</h2>
+      <h2>オンラインクリアタイム番付＆名前設定</h2>
       <p style="color: var(--text-muted); font-size: 13px;">
-        ここで変更した名前はランキングの自分の記録に反映されるよ。
+        プレイヤー同士でタイムを競うオンライン番付用の枠だよ。あとから通信先をつなげるだけでそのまま使えるようにしているよ。
       </p>
       <div class="row">
-        <input type="text" id="input-pilot-name" maxlength="16" placeholder="新しいパイロット名を入力（最大16文字）" />
+        <input type="text" id="input-pilot-name" maxlength="16" placeholder="パイロット名を入力（最大16文字）" />
         <button class="btn-green" onclick="savePilotName()">名前を保存</button>
+        <button class="btn-blue" onclick="refreshOnlineRanking()">番付を更新</button>
       </div>
       <div id="name-save-msg" style="margin-top: 8px; font-size: 13px; color: var(--accent-green);"></div>
 
       <div style="margin-top: 16px;">
-        <h3 style="margin-bottom: 8px;">クリアタイム番付（サンプル＋自分の枠）</h3>
+        <div class="row" style="justify-content: space-between; margin-bottom: 8px;">
+          <h3 style="margin: 0;">クリアタイムランキング</h3>
+          <span class="badge" id="online-status-badge">ローカル仮同期モード</span>
+        </div>
         <div id="ranking-list" class="log-box"></div>
       </div>
     </div>
@@ -229,10 +243,17 @@
 
   <script>
     /* =========================================================
-       1. 設定・定数（機体・弾丸・スキル・イベント用データ）
+       1. 設定・定数（機体・弾丸・スキル・敵数ルール・イベント用データ）
        ※今後ここに機体6〜7種、弾丸6〜7種、Cルートなどを追加していく
        ========================================================= */
-    const STORAGE_KEY = 'floating_castle_fighter_save_v01';
+    const STORAGE_KEY = 'floating_castle_fighter_save_v02';
+
+    // オンラインランキング接続先（あとでバックエンド/Firebase/Supabase等のURLや設定を入れる）
+    const ONLINE_RANKING_CONFIG = {
+      enabled: false, // オンラインAPI接続を有効にしたら true にする
+      endpointUrl: '', // 例: 'https://your-ranking-api.example.com/leaderboard'
+      returnToLobbyDelayMs: 900 // 戦闘終了後にロビーへ戻るまでの待ち時間（ms）
+    };
 
     const GAME_CONFIG = {
       defaultPilotName: '星見の旅人',
@@ -241,15 +262,21 @@
         atk: 35,
         def: 15
       },
+      enemyCountRule: {
+        baseCount: 3,         // 基本の敵機体数（3機）
+        increaseStartBattle: 50, // 50回目から少しずつ増やす
+        stepBattles: 10,      // 何回ごとに1機増やすか（例：50回目で+1、60回目で+2…）
+        maxEnemies: 8         // 画面崩れ・重さ防止の上限
+      },
       // 今後のCルート拡張用（防御ダウン／被ダメ増 と 火力アップ）
       cRouteSample: {
         defPenalty: 5,
         atkBonus: 15
       },
-      sampleRanking: [
-        { rank: 1, name: 'アストラル卿', time: '00:17.8' },
-        { rank: 2, name: '蒼穹のヴァルキリー', time: '00:24.2' },
-        { rank: 3, name: '銀翼のイカロス', time: '00:35.9' }
+      sampleOnlineRanking: [
+        { rank: 1, name: 'アストラル卿', time: '00:17.8', isPlayer: false },
+        { rank: 2, name: '蒼穹のヴァルキリー', time: '00:24.2', isPlayer: false },
+        { rank: 3, name: '銀翼のイカロス', time: '00:35.9', isPlayer: false }
       ]
     };
 
@@ -261,11 +288,14 @@
         pilotName: GAME_CONFIG.defaultPilotName,
         st: 1000,
         sp: 5,
-        bestTime: '未記録'
+        battleCount: 0,
+        bestTimeSec: null,
+        bestTimeText: '未記録'
       };
     }
 
     let playerState = loadSaveData();
+    let onlineRankingCache = [...GAME_CONFIG.sampleOnlineRanking];
 
     function loadSaveData() {
       try {
@@ -309,12 +339,13 @@
       updateHeaderUI();
       if (screenName === 'ranking') {
         document.getElementById('input-pilot-name').value = playerState.pilotName;
-        renderRankingUI();
+        refreshOnlineRanking();
       }
     }
 
     function updateHeaderUI() {
       document.getElementById('hdr-pilot').textContent = playerState.pilotName;
+      document.getElementById('hdr-battles').textContent = playerState.battleCount;
       document.getElementById('hdr-st').textContent = playerState.st;
       document.getElementById('hdr-sp').textContent = playerState.sp;
     }
@@ -327,57 +358,119 @@
     }
 
     /* =========================================================
-       4. 戦闘システム（報酬多重獲得防止・Cルート補正の骨組み）
+       4. 戦闘システム（3機基本／50回目以降増数／報酬1回ガード／ロビー帰還）
        ========================================================= */
     const battleState = {
       active: false,
-      resolving: false,       // 連打防止・演出中ロック
+      resolving: false,       // 連打防止・終了処理中ロック
       rewardClaimed: false,   // 撃破報酬の1回限定ガード
       turnBusy: false,
+      returnTimerId: null,
+      battleNumber: 1,
+      startTimeMs: 0,
       playerHp: 120,
       playerMaxHp: 120,
-      enemyHp: 120,
-      enemyMaxHp: 120,
-      rewardSt: 150,
-      rewardSp: 1
+      enemies: [],            // { id, name, hp, maxHp, atk, rewardSt, rewardSp }
+      rewardSt: 0,
+      rewardSp: 0
     };
 
-    function startBattle() {
-      switchScreen('battle');
+    // 交戦回数（1回目〜）に応じて敵機体数を計算する（50回目から少しずつ増える）
+    function calculateEnemyCount(battleNumber) {
+      const { baseCount, increaseStartBattle, stepBattles, maxEnemies } = GAME_CONFIG.enemyCountRule;
+      if (battleNumber < increaseStartBattle) {
+        return baseCount;
+      }
+      const extra = Math.floor((battleNumber - increaseStartBattle) / stepBattles) + 1;
+      return Math.min(maxEnemies, baseCount + extra);
+    }
 
+    function createEnemiesForBattle(battleNumber) {
+      const count = calculateEnemyCount(battleNumber);
+      const list = [];
+      for (let i = 0; i < count; i++) {
+        const hp = 60 + Math.floor(battleNumber * 1.5);
+        list.push({
+          id: i + 1,
+          name: `自律戦闘機 #${i + 1}`,
+          hp,
+          maxHp: hp,
+          atk: 10,
+          rewardSt: 80,
+          rewardSp: 1
+        });
+      }
+      return list;
+    }
+
+    function startBattle() {
+      if (battleState.returnTimerId) {
+        clearTimeout(battleState.returnTimerId);
+        battleState.returnTimerId = null;
+      }
+
+      playerState.battleCount += 1;
+      saveGameData();
+
+      battleState.battleNumber = playerState.battleCount;
       battleState.active = true;
       battleState.resolving = false;
       battleState.rewardClaimed = false;
       battleState.turnBusy = false;
+      battleState.startTimeMs = performance.now();
 
       battleState.playerMaxHp = GAME_CONFIG.basePlayerStats.maxHp;
       battleState.playerHp = battleState.playerMaxHp;
 
-      battleState.enemyMaxHp = 120;
-      battleState.enemyHp = battleState.enemyMaxHp;
+      battleState.enemies = createEnemiesForBattle(battleState.battleNumber);
+      battleState.rewardSt = battleState.enemies.reduce((sum, e) => sum + e.rewardSt, 0);
+      battleState.rewardSp = battleState.enemies.reduce((sum, e) => sum + e.rewardSp, 0);
 
+      switchScreen('battle');
+
+      document.getElementById('battle-count-label').textContent = battleState.battleNumber;
       document.getElementById('battle-status').textContent = '交戦中';
       document.getElementById('btn-attack').disabled = false;
+      document.getElementById('btn-retreat').disabled = false;
       document.getElementById('battle-log').textContent = '';
 
-      updateBattleHpUI();
-      appendLog(`${playerState.pilotName} の出撃！敵機と交戦開始！`);
+      renderBattleUI();
+      appendLog(
+        `第${battleState.battleNumber}戦 開始！敵機体 ${battleState.enemies.length} 機が出現した！`
+      );
     }
 
-    function updateBattleHpUI() {
+    function renderBattleUI() {
       document.getElementById('player-hp').textContent = Math.max(0, battleState.playerHp);
       document.getElementById('player-maxhp').textContent = battleState.playerMaxHp;
-      document.getElementById('enemy-hp').textContent = Math.max(0, battleState.enemyHp);
-      document.getElementById('enemy-maxhp').textContent = battleState.enemyMaxHp;
-
       const pPct = Math.max(0, (battleState.playerHp / battleState.playerMaxHp) * 100);
-      const ePct = Math.max(0, (battleState.enemyHp / battleState.enemyMaxHp) * 100);
-
       document.getElementById('player-hp-bar').style.width = `${pPct}%`;
-      document.getElementById('enemy-hp-bar').style.width = `${ePct}%`;
+
+      const aliveEnemies = battleState.enemies.filter((e) => e.hp > 0);
+      document.getElementById('enemy-alive-count').textContent = aliveEnemies.length;
+      document.getElementById('enemy-total-count').textContent = battleState.enemies.length;
+
+      const listEl = document.getElementById('enemy-list');
+      listEl.innerHTML = battleState.enemies
+        .map((enemy) => {
+          const pct = Math.max(0, (enemy.hp / enemy.maxHp) * 100);
+          const statusText = enemy.hp > 0 ? `HP: ${enemy.hp} / ${enemy.maxHp}` : '撃破済み';
+          return `
+            <div class="enemy-item">
+              <div class="row" style="justify-content: space-between;">
+                <strong>${enemy.name}</strong>
+                <span style="font-size: 13px; color: ${enemy.hp > 0 ? 'var(--text-main)' : 'var(--text-muted)'};">${statusText}</span>
+              </div>
+              <div class="hp-bar-wrap">
+                <div class="hp-bar enemy" style="width: ${pct}%;"></div>
+              </div>
+            </div>
+          `;
+        })
+        .join('');
     }
 
-    // 攻撃ボタン押下時（連打しても撃破後の報酬が絶対に複数回入らない設計）
+    // 攻撃ボタン押下時（連打しても報酬多重獲得が起きない設計）
     function onAttackButton() {
       if (!battleState.active || battleState.resolving || battleState.turnBusy) {
         return;
@@ -386,30 +479,43 @@
       battleState.turnBusy = true;
       document.getElementById('btn-attack').disabled = true;
 
-      // 自軍の攻撃
-      const dmgToPlayerSide = GAME_CONFIG.basePlayerStats.atk;
-      battleState.enemyHp = Math.max(0, battleState.enemyHp - dmgToPlayerSide);
-      appendLog(`攻撃！敵機に ${dmgToPlayerSide} のダメージ！`);
-      updateBattleHpUI();
+      // 先頭の生存している敵機体を攻撃
+      const target = battleState.enemies.find((e) => e.hp > 0);
+      if (target) {
+        const dmg = GAME_CONFIG.basePlayerStats.atk;
+        target.hp = Math.max(0, target.hp - dmg);
+        appendLog(`${target.name} に ${dmg} のダメージ！`);
+        if (target.hp <= 0) {
+          appendLog(`${target.name} を撃破！`);
+        }
+      }
 
-      // 敵撃破判定
-      if (battleState.enemyHp <= 0) {
-        handleEnemyDefeated();
+      renderBattleUI();
+
+      // 全敵機体撃破判定
+      const allDefeated = battleState.enemies.every((e) => e.hp <= 0);
+      if (allDefeated) {
+        handleAllEnemiesDefeated();
         return;
       }
 
-      // 敵の反撃
-      const enemyDmg = Math.max(5, 22 - GAME_CONFIG.basePlayerStats.def);
-      battleState.playerHp = Math.max(0, battleState.playerHp - enemyDmg);
-      appendLog(`敵機の反撃！自軍に ${enemyDmg} のダメージ！`);
-      updateBattleHpUI();
+      // 生存している敵機体からの反撃
+      const aliveEnemies = battleState.enemies.filter((e) => e.hp > 0);
+      let totalEnemyDmg = 0;
+      aliveEnemies.forEach((enemy) => {
+        const enemyDmg = Math.max(2, enemy.atk - Math.floor(GAME_CONFIG.basePlayerStats.def / 3));
+        battleState.playerHp = Math.max(0, battleState.playerHp - enemyDmg);
+        totalEnemyDmg += enemyDmg;
+      });
+      appendLog(`敵機体 ${aliveEnemies.length} 機から合計 ${totalEnemyDmg} のダメージを受けた！`);
+      renderBattleUI();
 
       if (battleState.playerHp <= 0) {
         battleState.active = false;
         battleState.resolving = true;
-        document.getElementById('battle-status').textContent = '敗北・撤退';
-        appendLog('自軍HPが0になった…「次の敵と戦う」から再挑戦しよう！');
         battleState.turnBusy = false;
+        document.getElementById('battle-status').textContent = '敗北・帰還中';
+        finishBattleAndReturnLobby('自軍HPが0になった…ロビーへ戻ります。');
         return;
       }
 
@@ -417,8 +523,8 @@
       document.getElementById('btn-attack').disabled = false;
     }
 
-    function handleEnemyDefeated() {
-      // すでに戦闘終了・報酬付与済みなら即リターン（連打対策の要）
+    function handleAllEnemiesDefeated() {
+      // すでに終了・報酬付与済みなら即リターン（連打対策）
       if (battleState.resolving || battleState.rewardClaimed) {
         return;
       }
@@ -429,18 +535,66 @@
       battleState.turnBusy = false;
 
       document.getElementById('btn-attack').disabled = true;
-      document.getElementById('battle-status').textContent = '撃破完了';
+      document.getElementById('btn-retreat').disabled = true;
+      document.getElementById('battle-status').textContent = '撃破完了・帰還中';
+
+      const elapsedSec = Math.max(0.1, (performance.now() - battleState.startTimeMs) / 1000);
+      const formattedTime = formatSeconds(elapsedSec);
 
       playerState.st += battleState.rewardSt;
       playerState.sp += battleState.rewardSp;
+
+      if (playerState.bestTimeSec === null || elapsedSec < playerState.bestTimeSec) {
+        playerState.bestTimeSec = elapsedSec;
+        playerState.bestTimeText = formattedTime;
+      }
+
       saveGameData();
       updateHeaderUI();
 
-      appendLog(`敵機を撃破！報酬として ${battleState.rewardSt} St と SP +${battleState.rewardSp} を獲得！（1回のみ付与）`);
+      // オンライン番付へ自己ベスト送信フック（通信接続時に有効化）
+      submitClearTimeOnline({
+        pilotName: playerState.pilotName,
+        timeSec: playerState.bestTimeSec,
+        timeText: playerState.bestTimeText
+      });
+
+      appendLog(
+        `全機撃破！（タイム: ${formattedTime}）報酬 ${battleState.rewardSt} St と SP +${battleState.rewardSp} を獲得！ロビーへ戻ります…`
+      );
+
+      finishBattleAndReturnLobby(null);
+    }
+
+    function finishBattleAndReturnLobby(customMessage) {
+      battleState.active = false;
+      battleState.resolving = true;
+      battleState.turnBusy = false;
+      document.getElementById('btn-attack').disabled = true;
+      document.getElementById('btn-retreat').disabled = true;
+
+      if (customMessage) {
+        appendLog(customMessage);
+      }
+
+      if (battleState.returnTimerId) {
+        clearTimeout(battleState.returnTimerId);
+      }
+
+      battleState.returnTimerId = setTimeout(() => {
+        battleState.returnTimerId = null;
+        switchScreen('lobby');
+      }, ONLINE_RANKING_CONFIG.returnToLobbyDelayMs);
+    }
+
+    function formatSeconds(sec) {
+      const mins = Math.floor(sec / 60);
+      const rem = (sec % 60).toFixed(1).padStart(4, '0');
+      return `${String(mins).padStart(2, '0')}:${rem}`;
     }
 
     /* =========================================================
-       5. カジノ・ランキング・サブコンテンツ
+       5. オンラインランキング・名前変更・サブコンテンツ
        ========================================================= */
     function savePilotName() {
       const input = document.getElementById('input-pilot-name');
@@ -450,21 +604,91 @@
 
       saveGameData();
       updateHeaderUI();
+
+      submitClearTimeOnline({
+        pilotName: playerState.pilotName,
+        timeSec: playerState.bestTimeSec,
+        timeText: playerState.bestTimeText
+      });
+
       renderRankingUI();
 
       const msg = document.getElementById('name-save-msg');
       msg.textContent = `パイロット名を「${playerState.pilotName}」に変更したよ！`;
     }
 
+    // オンライン番付の取得（あとで ONLINE_RANKING_CONFIG.endpointUrl に接続する）
+    async function refreshOnlineRanking() {
+      const badge = document.getElementById('online-status-badge');
+
+      if (!ONLINE_RANKING_CONFIG.enabled || !ONLINE_RANKING_CONFIG.endpointUrl) {
+        badge.textContent = 'ローカル仮同期モード';
+        onlineRankingCache = [...GAME_CONFIG.sampleOnlineRanking];
+        renderRankingUI();
+        return;
+      }
+
+      try {
+        badge.textContent = '通信中…';
+        const res = await fetch(ONLINE_RANKING_CONFIG.endpointUrl);
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const data = await res.json();
+        if (Array.isArray(data.entries)) {
+          onlineRankingCache = data.entries;
+        }
+        badge.textContent = 'オンライン接続中';
+      } catch (err) {
+        badge.textContent = 'オフライン表示（通信エラー）';
+      }
+
+      renderRankingUI();
+    }
+
+    // オンライン番付への送信フック（あとで POST 通信処理をここに入れる）
+    async function submitClearTimeOnline(payload) {
+      if (!ONLINE_RANKING_CONFIG.enabled || !ONLINE_RANKING_CONFIG.endpointUrl) {
+        return;
+      }
+      try {
+        await fetch(ONLINE_RANKING_CONFIG.endpointUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+      } catch (err) {
+        console.warn('オンライン番付送信に失敗:', err);
+      }
+    }
+
     function renderRankingUI() {
       const box = document.getElementById('ranking-list');
       if (!box) return;
 
-      const lines = GAME_CONFIG.sampleRanking.map(
-        (row) => `${row.rank}位: ${row.name}（${row.time}）`
-      );
-      lines.push('------------------------------');
-      lines.push(`あなたの登録名: ${playerState.pilotName}（最速: ${playerState.bestTime}）`);
+      const combined = [
+        ...onlineRankingCache,
+        {
+          name: playerState.pilotName,
+          time: playerState.bestTimeText,
+          timeSec: playerState.bestTimeSec,
+          isPlayer: true
+        }
+      ];
+
+      // 記録ありのものを速い順に並べ、未記録は後ろへ回す
+      combined.sort((a, b) => {
+        const aHas = typeof a.timeSec === 'number' && a.timeSec > 0;
+        const bHas = typeof b.timeSec === 'number' && b.timeSec > 0;
+        if (aHas && bHas) return a.timeSec - b.timeSec;
+        if (aHas) return -1;
+        if (bHas) return 1;
+        return 0;
+      });
+
+      const lines = combined.map((entry, idx) => {
+        const tag = entry.isPlayer ? ' [あなた]' : '';
+        return `${idx + 1}位: ${entry.name}${tag}（${entry.time}）`;
+      });
+
       box.textContent = lines.join('\n');
     }
 
