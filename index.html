@@ -234,17 +234,14 @@
 </head>
 <body>
   <div class="container">
-    <!-- =========================================================
-         A. ロビー画面（天空港アストラル構成）
-         ========================================================= -->
+    <!-- A. ロビー画面 -->
     <div id="screen-lobby">
-      <!-- A-1. 拠点ステータス -->
       <div class="card">
         <div class="between" style="margin-bottom: 10px;">
           <div class="row">
             <h2 style="margin: 0; font-size: 18px;">天空港アストラル</h2>
             <span class="badge" id="lobby-pilot-badge">星見の旅人</span>
-            <span class="badge" style="background: rgba(56, 189, 248, 0.14); border-color: rgba(56, 189, 248, 0.55); color: #7dd3fc;">v0.26</span>
+            <span class="badge" style="background: rgba(56, 189, 248, 0.14); border-color: rgba(56, 189, 248, 0.55); color: #7dd3fc;">v0.27</span>
           </div>
           <div class="row">
             <button class="btn-blue" onclick="manualSaveNow()" style="padding: 6px 10px; font-size: 12px;">手動セーブ</button>
@@ -273,7 +270,6 @@
         <div class="muted" id="save-status-label">オートセーブ: 保存済み</div>
       </div>
 
-      <!-- A-2. 階層出撃（階数選択対応） -->
       <div class="card">
         <h3 style="margin: 0 0 6px; font-size: 16px;">星屑の螺旋塔（全100層）</h3>
         <p class="muted" style="margin: 0 0 10px;">
@@ -290,12 +286,9 @@
           <button class="btn-blue" onclick="startNextFloorBattle()">最新到達（第<span id="next-floor-label">1</span>層）へ出撃</button>
         </div>
 
-        <div class="muted" id="lobby-best-time">
-          100層最速タイム: 未記録
-        </div>
+        <div class="muted" id="lobby-best-time">100層最速タイム: 未記録</div>
       </div>
 
-      <!-- A-3. 攻撃・防御レベル強化＆リバース -->
       <div class="card">
         <div class="between" style="margin-bottom: 6px;">
           <h3 style="margin: 0; font-size: 16px;">機体強化 ＆ リバース</h3>
@@ -328,7 +321,6 @@
         </div>
       </div>
 
-      <!-- A-4. 格納庫・星霊術・ルーレット・番付 -->
       <div class="card">
         <h3 style="margin: 0 0 6px; font-size: 16px;">格納庫・星霊術・ルーレット・番付</h3>
         <div class="grid-2" style="margin-bottom: 8px;">
@@ -342,7 +334,6 @@
         <div id="lobby-notice" class="muted" style="margin-top: 8px; color: var(--accent-blue);"></div>
       </div>
 
-      <!-- A-5. 補給物資 -->
       <div class="card">
         <h3 style="margin: 0 0 6px; font-size: 16px;">補給物資</h3>
         <p class="muted" style="margin: 0 0 10px;">戦闘中にHPを50%回復する「星辰の回復晶」を購入します。</p>
@@ -350,9 +341,7 @@
       </div>
     </div>
 
-    <!-- =========================================================
-         B. 戦闘画面
-         ========================================================= -->
+    <!-- B. 戦闘画面 -->
     <div id="screen-battle" class="card" style="display: none;">
       <div class="between">
         <div class="row">
@@ -395,9 +384,7 @@
       </div>
     </div>
 
-    <!-- =========================================================
-         C. スキルツリー画面（基礎への控えめな上乗せ：中の下レベル）
-         ========================================================= -->
+    <!-- C. スキルツリー画面 -->
     <div id="screen-skills" class="card" style="display: none;">
       <div class="between">
         <h2 style="margin: 0; font-size: 18px;">星霊術・スキルツリー（A / B / C）</h2>
@@ -417,9 +404,7 @@
       <div id="skill-tree-grid" class="grid-3"></div>
     </div>
 
-    <!-- =========================================================
-         D. オンライン番付・名前変更画面
-         ========================================================= -->
+    <!-- D. 番付・名前変更画面 -->
     <div id="screen-ranking" class="card" style="display: none;">
       <div class="between">
         <h2 style="margin: 0; font-size: 18px;">称号・クリアタイム番付</h2>
@@ -443,9 +428,7 @@
       </div>
     </div>
 
-    <!-- =========================================================
-         E. 格納庫・編成画面（8エレメント＆相関図＆特殊能力あり/なし機体）
-         ========================================================= -->
+    <!-- E. 格納庫・編成画面 -->
     <div id="screen-hangar" class="card" style="display: none;">
       <div class="between">
         <h2 style="margin: 0; font-size: 18px;">格納庫・機体編成</h2>
@@ -493,9 +476,7 @@
       </div>
     </div>
 
-    <!-- =========================================================
-         F. 星屑ルーレット画面（実際に回して報酬を獲得）
-         ========================================================= -->
+    <!-- F. 星屑ルーレット画面 -->
     <div id="screen-roulette" class="card" style="display: none;">
       <div class="between">
         <h2 style="margin: 0; font-size: 18px;">星屑ルーレット</h2>
@@ -525,9 +506,9 @@
 
   <script>
     /* =========================================================
-       1. 設定・定数（v0.26：敵エレメント付与・相関図・星屑ルーレット）
+       1. 設定・定数（v0.27：前半部）
        ========================================================= */
-    const STORAGE_KEY = 'floating_castle_fighter_save_v026';
+    const STORAGE_KEY = 'floating_castle_fighter_save_v027';
 
     const ONLINE_RANKING_CONFIG = {
       enabled: false,
@@ -541,7 +522,6 @@
       rouletteCostSt: 100,
       basePlayerStats: { maxHp: 150, atk: 36, def: 14 },
 
-      // ルーレット報酬テーブル
       rouletteRewards: [
         { id: 'st_big', label: '300 St 大当たり', st: 300, crystals: 0, sp: 0 },
         { id: 'st_mid', label: '160 St 当たり', st: 160, crystals: 0, sp: 0 },
@@ -551,7 +531,6 @@
         { id: 'refund', label: '50 St 返還', st: 50, crystals: 0, sp: 0 }
       ],
 
-      // 攻・防レベル強化＆リバース設定
       enhance: {
         baseMaxLevel: 5,
         maxLevelGainPerRebirth: 5,
@@ -569,67 +548,17 @@
         permDefBonusPerRebirth: 2
       },
 
-      // エレメント定義（全8種）
       elements: [
-        {
-          id: 'thermal',
-          label: '熱素',
-          subName: 'サーマル・エレメント',
-          desc: '攻撃 +5（熱量出力を強化）',
-          bonus: { hp: 0, atk: 5, def: 0 }
-        },
-        {
-          id: 'cryogenic',
-          label: '凍素',
-          subName: 'クライオゼニック・エレメント',
-          desc: 'HP +15 / 防御 +3（冷却装甲で被弾を抑制）',
-          bonus: { hp: 15, atk: 0, def: 3 }
-        },
-        {
-          id: 'aerial',
-          label: '風素',
-          subName: 'エアリアル・エレメント',
-          desc: '攻撃 +3 / 防御 +2（気流機動で攻防を両立）',
-          bonus: { hp: 0, atk: 3, def: 2 }
-        },
-        {
-          id: 'aqueous',
-          label: '水素',
-          subName: 'アクウィアス・エレメント',
-          desc: 'HP +30（流体循環で耐久力を底上げ）',
-          bonus: { hp: 30, atk: 0, def: 0 }
-        },
-        {
-          id: 'metallic',
-          label: '鋼素',
-          subName: 'メタリック・エレメント',
-          desc: '防御 +5（重金属分子で装甲強度アップ）',
-          bonus: { hp: 0, atk: 0, def: 5 }
-        },
-        {
-          id: 'crystalline',
-          label: '晶素',
-          subName: 'クリスタライン・エレメント',
-          desc: 'HP +15 / 攻撃 +3（結晶共鳴で出力と耐久を強化）',
-          bonus: { hp: 15, atk: 3, def: 0 }
-        },
-        {
-          id: 'luminous',
-          label: '光素',
-          subName: 'ルミナス・エレメント',
-          desc: 'HP +10 / 攻撃 +3 / 防御 +2（全ステータスを均等強化）',
-          bonus: { hp: 10, atk: 3, def: 2 }
-        },
-        {
-          id: 'umbra',
-          label: '闇素',
-          subName: 'アンブラ・エレメント',
-          desc: '攻撃 +8 / 防御 -2（闇の波動で火力を極限化）',
-          bonus: { hp: 0, atk: 8, def: -2 }
-        }
+        { id: 'thermal', label: '熱素', subName: 'サーマル・エレメント', desc: '攻撃 +5（熱量出力を強化）', bonus: { hp: 0, atk: 5, def: 0 } },
+        { id: 'cryogenic', label: '凍素', subName: 'クライオゼニック・エレメント', desc: 'HP +15 / 防御 +3（冷却装甲で被弾を抑制）', bonus: { hp: 15, atk: 0, def: 3 } },
+        { id: 'aerial', label: '風素', subName: 'エアリアル・エレメント', desc: '攻撃 +3 / 防御 +2（気流機動で攻防を両立）', bonus: { hp: 0, atk: 3, def: 2 } },
+        { id: 'aqueous', label: '水素', subName: 'アクウィアス・エレメント', desc: 'HP +30（流体循環で耐久力を底上げ）', bonus: { hp: 30, atk: 0, def: 0 } },
+        { id: 'metallic', label: '鋼素', subName: 'メタリック・エレメント', desc: '防御 +5（重金属分子で装甲強度アップ）', bonus: { hp: 0, atk: 0, def: 5 } },
+        { id: 'crystalline', label: '晶素', subName: 'クリスタライン・エレメント', desc: 'HP +15 / 攻撃 +3（結晶共鳴で出力と耐久を強化）', bonus: { hp: 15, atk: 3, def: 0 } },
+        { id: 'luminous', label: '光素', subName: 'ルミナス・エレメント', desc: 'HP +10 / 攻撃 +3 / 防御 +2（全ステータスを均等強化）', bonus: { hp: 10, atk: 3, def: 2 } },
+        { id: 'umbra', label: '闇素', subName: 'アンブラ・エレメント', desc: '攻撃 +8 / 防御 -2（闇の波動で火力を極限化）', bonus: { hp: 0, atk: 8, def: -2 } }
       ],
 
-      // ポケモン風の有利・不利相性表（攻撃側 -> 防御側：1.5倍 / 0.75倍）
       elementChart: {
         aqueous: { strongAgainst: ['thermal', 'crystalline'], weakAgainst: ['cryogenic', 'aqueous'] },
         thermal: { strongAgainst: ['cryogenic', 'metallic'], weakAgainst: ['aqueous', 'thermal'] },
@@ -641,7 +570,6 @@
         umbra: { strongAgainst: ['luminous'], weakAgainst: ['crystalline', 'umbra'] }
       },
 
-      // 格納庫の機体（特殊能力あり/なし対応）
       hangarUnits: [
         {
           id: 'sky_lance',
@@ -725,7 +653,6 @@
         { rank: 3, name: '銀翼のイカロス', time: '00:35.9', timeSec: 35.9, isPlayer: false }
       ]
     };
-
     /* =========================================================
        2. セーブデータ・ステータス計算・リバース処理・属性相性
        ========================================================= */
