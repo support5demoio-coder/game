@@ -117,15 +117,25 @@
     .btn-purple { background: #7e22ce; }
     .btn-dark { background: #1e293b; border: 1px solid var(--panel-border); }
 
-    input[type="text"] {
+    input[type="text"],
+    select {
       background: #0b1120;
       color: var(--text-main);
       border: 1px solid var(--panel-border);
       border-radius: 8px;
       padding: 10px 12px;
       font-size: 14px;
+    }
+
+    input[type="text"] {
       flex: 1;
       min-width: 180px;
+    }
+
+    select {
+      min-width: 150px;
+      font-weight: 700;
+      cursor: pointer;
     }
 
     .log-box {
@@ -174,7 +184,10 @@
             <h2 style="margin: 0; font-size: 18px;">天空港アストラル</h2>
             <span class="badge" id="lobby-pilot-badge">星見の旅人</span>
           </div>
-          <button class="btn-dark" onclick="resetSaveData()" style="padding: 6px 10px; font-size: 12px;">初期化</button>
+          <div class="row">
+            <button class="btn-blue" onclick="manualSaveNow()" style="padding: 6px 10px; font-size: 12px;">手動セーブ</button>
+            <button class="btn-dark" onclick="resetSaveData()" style="padding: 6px 10px; font-size: 12px;">初期化</button>
+          </div>
         </div>
 
         <div class="grid-2" style="margin-bottom: 8px;">
@@ -182,23 +195,31 @@
           <div class="pill">資金: <strong id="lobby-st">0</strong> St</div>
         </div>
 
-        <div class="row">
+        <div class="row" style="margin-bottom: 8px;">
           <div class="pill">SP: <strong id="lobby-sp">0</strong></div>
           <div class="pill">回復晶: <strong id="lobby-crystal">3</strong></div>
           <div class="pill">撃破数: <strong id="lobby-kills">0</strong></div>
           <div class="pill">リバース: <strong id="lobby-rebirth">0</strong>回</div>
         </div>
+
+        <div class="muted" id="save-status-label">セーブ状態: 自動保存有効</div>
       </div>
 
-      <!-- A-2. 階層出撃 -->
+      <!-- A-2. 階層出撃（階数選択対応） -->
       <div class="card">
         <h3 style="margin: 0 0 6px; font-size: 16px;">星屑の螺旋塔（全100層）</h3>
         <p class="muted" style="margin: 0 0 10px;">
-          第1層は平均HP500（攻撃-20）、2〜10層は平均HP1,000、11〜20層は平均HP2,000…と上昇。2・5の倍数はボス、20層〜敵専用攻撃、50層〜人数増、60層〜一斉攻撃！
+          第1層は敵HP150・攻撃15固定、2〜10層は平均HP1,000、11〜20層は平均HP2,000…と上昇。到達済みの階数を選んで出撃できるよ！
         </p>
 
+        <div class="row" style="margin-bottom: 10px;">
+          <label for="select-floor" class="muted" style="font-weight: 700;">攻略する階:</label>
+          <select id="select-floor" onchange="onSelectFloorChange()"></select>
+          <button class="btn-green" onclick="startSelectedFloorBattle()">選択した階へ出撃</button>
+        </div>
+
         <div class="row" style="margin-bottom: 8px;">
-          <button class="btn-green" onclick="startNextFloorBattle()">第<span id="next-floor-label">1</span>層へ出撃</button>
+          <button class="btn-blue" onclick="startNextFloorBattle()">最新到達（第<span id="next-floor-label">1</span>層）へ出撃</button>
         </div>
 
         <div class="muted" id="lobby-best-time">
@@ -357,9 +378,11 @@
 
   <script>
     /* =========================================================
-       1. 設定・定数（リバース撃破数基準 +15）
+       1. 設定・定数
+          - 第1層: 敵全機 HP 150 / 攻撃力 15 固定
+          - 攻略階数選択 & 確実なセーブ保存
        ========================================================= */
-    const STORAGE_KEY = 'floating_castle_fighter_save_v015';
+    const STORAGE_KEY = 'floating_castle_fighter_save_v017';
 
     const ONLINE_RANKING_CONFIG = {
       enabled: false,
@@ -382,7 +405,7 @@
         costPerLevel: 40
       },
       rebirth: {
-        baseKillsRequired: 30,
+        baseKillsRequired: 45,
         killsStepPerRebirth: 15,
         baseStRequired: 1500,
         stStepPerRebirth: 1200,
@@ -447,6 +470,8 @@
     /* =========================================================
        2. セーブデータ・ステータス計算・リバース処理
        ========================================================= */
+    let memoryFallbackSave = null;
+
     function createInitialState() {
       return {
         pilotName: GAME_CONFIG.defaultPilotName,
@@ -454,6 +479,7 @@
         sp: 4,
         crystals: 3,
         maxReachedFloor: 1,
+        selectedFloor: 1,
         totalKills: 0,
         atkLv: 0,
         defLv: 0,
@@ -464,37 +490,85 @@
       };
     }
 
-    let playerState = loadSaveData();
-    let onlineRankingCache = [...GAME_CONFIG.sampleOnlineRanking];
+    function normalizeState(parsed) {
+      const base = createInitialState();
+      const maxReached = Math.max(1, Math.min(100, Number(parsed?.maxReachedFloor) || 1));
+      const rawSelected = Number(parsed?.selectedFloor) || maxReached;
+      const clampedSelected = Math.max(1, Math.min(maxReached, rawSelected));
+
+      return {
+        ...base,
+        ...parsed,
+        st: Math.max(0, Math.floor(Number(parsed?.st) || 0)),
+        sp: Math.max(0, Math.floor(Number(parsed?.sp) || 0)),
+        crystals: Math.max(0, Math.floor(Number(parsed?.crystals) || 0)),
+        maxReachedFloor: maxReached,
+        selectedFloor: clampedSelected,
+        totalKills: Math.max(0, Math.floor(Number(parsed?.totalKills) || 0)),
+        atkLv: Math.max(0, Math.floor(Number(parsed?.atkLv) || 0)),
+        defLv: Math.max(0, Math.floor(Number(parsed?.defLv) || 0)),
+        rebirthCount: Math.max(0, Math.floor(Number(parsed?.rebirthCount) || 0)),
+        bestTimeSec: typeof parsed?.bestTimeSec === 'number' ? parsed.bestTimeSec : null,
+        bestTimeText: parsed?.bestTimeText || '未記録',
+        pilotName: (parsed?.pilotName || GAME_CONFIG.defaultPilotName).trim() || GAME_CONFIG.defaultPilotName,
+        unlockedSkills: Array.isArray(parsed?.unlockedSkills) ? parsed.unlockedSkills : []
+      };
+    }
 
     function loadSaveData() {
       try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) return createInitialState();
-        const parsed = JSON.parse(raw);
-        return {
-          ...createInitialState(),
-          ...parsed,
-          maxReachedFloor: Math.max(1, Math.min(100, Number(parsed.maxReachedFloor) || 1)),
-          pilotName: (parsed.pilotName || GAME_CONFIG.defaultPilotName).trim() || GAME_CONFIG.defaultPilotName,
-          unlockedSkills: Array.isArray(parsed.unlockedSkills) ? parsed.unlockedSkills : []
-        };
+        const raw = window.localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          return normalizeState(JSON.parse(raw));
+        }
       } catch (e) {
-        return createInitialState();
+        console.warn('localStorage読み込みに失敗:', e);
       }
+      if (memoryFallbackSave) {
+        return normalizeState(memoryFallbackSave);
+      }
+      return createInitialState();
     }
 
-    function saveGameData() {
+    let playerState = loadSaveData();
+    let onlineRankingCache = [...GAME_CONFIG.sampleOnlineRanking];
+
+    function saveGameData(reasonText) {
+      playerState = normalizeState(playerState);
+      memoryFallbackSave = { ...playerState };
+
+      let savedOk = false;
       try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(playerState));
+        window.localStorage.setItem(STORAGE_KEY, JSON.stringify(playerState));
+        savedOk = true;
       } catch (e) {
-        console.warn('セーブ保存に失敗:', e);
+        console.warn('localStorage保存に失敗:', e);
       }
+
+      const now = new Date();
+      const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}:${String(now.getSeconds()).padStart(2, '0')}`;
+      const statusEl = document.getElementById('save-status-label');
+      if (statusEl) {
+        statusEl.textContent = savedOk
+          ? `セーブ状態: 保存済み（${timeStr}${reasonText ? '・' + reasonText : ''}）`
+          : `セーブ状態: 一時メモリ保存中（${timeStr}）`;
+      }
+      return savedOk;
+    }
+
+    function manualSaveNow() {
+      const ok = saveGameData('手動保存');
+      showLobbyNotice(ok ? 'セーブデータを保存したよ！' : 'ストレージ制限のため一時メモリに保存したよ。');
     }
 
     function resetSaveData() {
       playerState = createInitialState();
-      saveGameData();
+      try {
+        window.localStorage.removeItem(STORAGE_KEY);
+      } catch (e) {
+        console.warn('localStorage削除に失敗:', e);
+      }
+      saveGameData('初期化');
       updateAllUI();
       showLobbyNotice('セーブデータを初期化したよ。');
     }
@@ -529,7 +603,7 @@
 
       playerState.st -= cost;
       playerState[lvKey] += 1;
-      saveGameData();
+      saveGameData('強化');
       updateAllUI();
       showLobbyNotice(`${statKey === 'atk' ? '攻撃力' : '防御力'}レベルが Lv.${playerState[lvKey]} になったよ！`);
     }
@@ -547,7 +621,7 @@
       playerState.rebirthCount += 1;
       playerState.sp += 2;
 
-      saveGameData();
+      saveGameData('リバース');
       updateAllUI();
       showLobbyNotice(`リバース完了！最大レベル上限が Lv.${getCurrentMaxLevel()} に上がり、SP +2 を獲得！`);
     }
@@ -581,7 +655,7 @@
     }
 
     /* =========================================================
-       3. 画面切り替え・UI描画
+       3. 画面切り替え・階数選択・UI描画
        ========================================================= */
     function switchScreen(screenName) {
       document.getElementById('screen-lobby').style.display = screenName === 'lobby' ? 'block' : 'none';
@@ -596,6 +670,31 @@
       }
     }
 
+    function renderFloorSelect() {
+      const select = document.getElementById('select-floor');
+      if (!select) return;
+
+      const maxF = Math.max(1, Math.min(100, playerState.maxReachedFloor));
+      const targetVal = Math.max(1, Math.min(maxF, playerState.selectedFloor || maxF));
+
+      let optionsHtml = '';
+      for (let f = 1; f <= maxF; f++) {
+        const tag = f === 1 ? '（HP150 / 攻15）' : isBossFloor(f) ? '（BOSS）' : '';
+        optionsHtml += `<option value="${f}">第${f}層${tag}</option>`;
+      }
+      select.innerHTML = optionsHtml;
+      select.value = String(targetVal);
+      playerState.selectedFloor = targetVal;
+    }
+
+    function onSelectFloorChange() {
+      const select = document.getElementById('select-floor');
+      if (!select) return;
+      const f = Number(select.value) || 1;
+      playerState.selectedFloor = Math.max(1, Math.min(playerState.maxReachedFloor, f));
+      saveGameData('出撃階選択');
+    }
+
     function showLobbyNotice(text) {
       const el = document.getElementById('lobby-notice');
       if (el) el.textContent = text;
@@ -608,7 +707,7 @@
       }
       playerState.st -= GAME_CONFIG.crystalCostSt;
       playerState.crystals += 1;
-      saveGameData();
+      saveGameData('回復晶購入');
       updateAllUI();
       showLobbyNotice('星辰の回復晶を1個購入したよ！');
     }
@@ -627,6 +726,7 @@
       document.getElementById('lobby-rebirth').textContent = playerState.rebirthCount;
 
       document.getElementById('next-floor-label').textContent = Math.min(100, playerState.maxReachedFloor);
+      renderFloorSelect();
 
       document.getElementById('enh-max-lv').textContent = maxLv;
       document.getElementById('atk-lv').textContent = playerState.atkLv;
@@ -681,6 +781,9 @@
 
     /* =========================================================
        4. 階層戦闘システム
+          - 第1層: 敵全機 HP 150 / 攻撃力 15 固定
+          - 2〜10層: 平均HP 1,000
+          - 11〜20層: 平均HP 2,000（以降10層ごとに +1,000）
        ========================================================= */
     const battleState = {
       active: false,
@@ -713,18 +816,38 @@
     }
 
     function getBandAverageHp(floor) {
-      if (floor === 1) return 500;
+      if (floor === 1) return 150;
       const bandIndex = Math.floor((floor - 1) / 10);
       return (bandIndex + 1) * 1000;
     }
 
     function createEnemiesForFloor(floor) {
       const count = getEnemyCountForFloor(floor);
+
+      // 第1層は全機 HP 150 / 攻撃力 15 固定
+      if (floor === 1) {
+        const list = [];
+        for (let i = 0; i < count; i++) {
+          list.push({
+            id: i + 1,
+            name: `第1層 迎撃機体 #${i + 1}`,
+            typeId: 'normal',
+            typeLabel: '第1層',
+            isBoss: false,
+            hp: 150,
+            maxHp: 150,
+            atk: 15,
+            rewardSt: 60,
+            rewardSp: 0
+          });
+        }
+        return list;
+      }
+
       const boss = isBossFloor(floor);
       const bandIndex = Math.floor((floor - 1) / 10);
       const avgHp = getBandAverageHp(floor);
       const targetTotalHp = avgHp * count;
-      const floor1AtkPenalty = floor === 1 ? 20 : 0;
 
       const list = [];
       for (let i = 0; i < count; i++) {
@@ -734,8 +857,7 @@
           : GAME_CONFIG.enemyTypes[i % GAME_CONFIG.enemyTypes.length];
 
         const rawHp = avgHp * typeDef.hpMult;
-        const rawAtk = ((isLeaderBoss ? 26 : 18) + 20 + bandIndex * 12) * typeDef.atkMult;
-        const atk = Math.max(1, Math.round(rawAtk - floor1AtkPenalty));
+        const atk = Math.max(1, Math.round(((isLeaderBoss ? 26 : 18) + 20 + bandIndex * 12) * typeDef.atkMult));
 
         list.push({
           id: i + 1,
@@ -762,8 +884,20 @@
       return list;
     }
 
+    function startSelectedFloorBattle() {
+      const select = document.getElementById('select-floor');
+      const chosen = select ? Number(select.value) : playerState.selectedFloor;
+      const target = Math.max(1, Math.min(playerState.maxReachedFloor, chosen || 1));
+      playerState.selectedFloor = target;
+      saveGameData('出撃開始');
+      startBattleByFloor(target);
+    }
+
     function startNextFloorBattle() {
-      startBattleByFloor(Math.min(100, playerState.maxReachedFloor));
+      const nextFloor = Math.min(100, playerState.maxReachedFloor);
+      playerState.selectedFloor = nextFloor;
+      saveGameData('最新層出撃');
+      startBattleByFloor(nextFloor);
     }
 
     function startBattleByFloor(floor) {
@@ -775,7 +909,7 @@
       const stats = getComputedPlayerStats();
 
       battleState.floor = floor;
-      battleState.isBossFloor = isBossFloor(floor);
+      battleState.isBossFloor = floor === 1 ? false : isBossFloor(floor);
       battleState.active = true;
       battleState.resolving = false;
       battleState.rewardClaimed = false;
@@ -803,11 +937,14 @@
       document.getElementById('battle-log').textContent = '';
 
       const rules = [];
-      rules.push(`平均HP ${getBandAverageHp(floor).toLocaleString()}`);
-      if (floor === 1) rules.push('1層攻撃-20');
-      if (floor >= 20) rules.push('敵専用攻撃あり');
-      if (floor >= 50) rules.push('敵増数あり');
-      if (floor >= 60) rules.push('一斉攻撃あり');
+      if (floor === 1) {
+        rules.push('第1層：敵HP150 / 攻撃15 固定');
+      } else {
+        rules.push(`平均HP ${getBandAverageHp(floor).toLocaleString()}`);
+        if (floor >= 20) rules.push('敵専用攻撃あり');
+        if (floor >= 50) rules.push('敵増数あり');
+        if (floor >= 60) rules.push('一斉攻撃あり');
+      }
       document.getElementById('battle-rule-label').textContent = rules.join(' ／ ');
 
       renderBattleUI();
@@ -862,7 +999,7 @@
       const heal = Math.max(25, Math.floor(battleState.playerMaxHp * 0.5));
       battleState.playerHp = Math.min(battleState.playerMaxHp, battleState.playerHp + heal);
 
-      saveGameData();
+      saveGameData('回復晶使用');
       updateAllUI();
       renderBattleUI();
       appendLog(`星辰の回復晶を使用！HPが ${heal} 回復した！`);
@@ -930,6 +1067,7 @@
         battleState.active = false;
         battleState.resolving = true;
         battleState.turnBusy = false;
+        saveGameData('敗北記録');
         document.getElementById('battle-status').textContent = '敗北・帰還中';
         finishBattleAndReturnLobby('自軍HPが0になった…ロビーへ戻ります。');
         return;
@@ -961,6 +1099,7 @@
       let unlockedNext = false;
       if (battleState.floor >= playerState.maxReachedFloor && playerState.maxReachedFloor < 100) {
         playerState.maxReachedFloor += 1;
+        playerState.selectedFloor = playerState.maxReachedFloor;
         unlockedNext = true;
       }
 
@@ -969,7 +1108,7 @@
         playerState.bestTimeText = formattedTime;
       }
 
-      saveGameData();
+      saveGameData(`第${battleState.floor}層クリア`);
 
       appendLog(
         `第${battleState.floor}層 制覇！報酬 ${battleState.rewardSt} St` +
@@ -988,6 +1127,7 @@
       document.getElementById('btn-attack').disabled = true;
       document.getElementById('btn-heal').disabled = true;
       document.getElementById('btn-retreat').disabled = true;
+      saveGameData('戦闘終了');
 
       if (customMessage) appendLog(customMessage);
       if (battleState.returnTimerId) clearTimeout(battleState.returnTimerId);
@@ -1060,7 +1200,7 @@
       }
       playerState.sp -= cost;
       playerState.unlockedSkills.push(nodeId);
-      saveGameData();
+      saveGameData('スキル習得');
       updateAllUI();
     }
 
@@ -1073,7 +1213,7 @@
       });
       playerState.sp += refunded;
       playerState.unlockedSkills = [];
-      saveGameData();
+      saveGameData('SPリセット');
       updateAllUI();
     }
 
@@ -1082,7 +1222,7 @@
       const cleaned = (input.value || '').trim();
       playerState.pilotName = cleaned || GAME_CONFIG.defaultPilotName;
       input.value = playerState.pilotName;
-      saveGameData();
+      saveGameData('名前変更');
       updateAllUI();
       document.getElementById('name-save-msg').textContent =
         `パイロット名を「${playerState.pilotName}」に変更したよ！`;
@@ -1120,7 +1260,15 @@
         .join('\n');
     }
 
+    window.addEventListener('pagehide', () => saveGameData('離脱時保存'));
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') {
+        saveGameData('バックグラウンド保存');
+      }
+    });
+
     updateAllUI();
+    saveGameData('起動完了');
   </script>
 </body>
 </html>
