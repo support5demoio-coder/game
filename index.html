@@ -50,15 +50,6 @@
       margin-bottom: 10px;
     }
 
-    .sealed-box {
-      background: rgba(9, 13, 24, 0.85);
-      border: 1px solid #233252;
-      border-radius: 10px;
-      padding: 16px;
-      text-align: center;
-      color: var(--text-muted);
-    }
-
     .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
     .between { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
     .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
@@ -188,11 +179,11 @@
         </div>
       </div>
 
-      <!-- A-2. 階層出撃（星屑の螺旋塔） -->
+      <!-- A-2. 階層出撃（到達した層だけ表示・先の層は出さない） -->
       <div class="card">
         <h3 style="margin: 0 0 6px; font-size: 16px;">星屑の螺旋塔（全100層）</h3>
         <p class="muted" style="margin: 0 0 10px;">
-          2・5の倍数はボス、10層ごとに強化、20層〜敵専用攻撃、50層〜人数増、60層〜一斉攻撃！
+          到達した層だけが下に表示されるよ。2・5の倍数はボス、10層ごとに強化、20層〜敵専用攻撃、50層〜人数増、60層〜一斉攻撃！
         </p>
 
         <div class="row" style="margin-bottom: 10px;">
@@ -201,22 +192,22 @@
         </div>
 
         <div class="row" style="margin-bottom: 8px;">
-          <button class="btn-green" onclick="startNextFloorBattle()">次の層（第<span id="next-floor-label">1</span>層）へ</button>
+          <button class="btn-green" onclick="startNextFloorBattle()">最新層（第<span id="next-floor-label">1</span>層）へ</button>
         </div>
 
         <div class="muted" id="lobby-best-time">
-          100層最速タイム: 未記録（第100層撃破で番付に登録！）
+          100層最速タイム: 未記録
         </div>
       </div>
 
-      <!-- A-3. 攻撃・防御レベル強化＆リバース（転生） -->
+      <!-- A-3. 攻撃・防御レベル強化＆リバース -->
       <div class="card">
         <div class="between" style="margin-bottom: 6px;">
           <h3 style="margin: 0; font-size: 16px;">機体強化 ＆ リバース</h3>
           <span class="badge">上限 Lv.<span id="enh-max-lv">5</span></span>
         </div>
         <p class="muted" style="margin: 0 0 10px;">
-          1レベルの強化は控えめ。たくさんリバースして上限を+5ずつ伸ばそう！
+          1レベルの強化は控えめ。撃破数と資金を貯めてリバースしよう！
         </p>
 
         <div class="grid-2" style="margin-bottom: 10px;">
@@ -280,7 +271,7 @@
       <div class="sub-card" style="margin-top: 12px;">
         <div class="between">
           <strong>自軍部隊</strong>
-          <span style="font-size: 13px;">HP: <strong id="player-hp">160</strong> / <strong id="player-maxhp">160</strong></span>
+          <span style="font-size: 13px;">HP: <strong id="player-hp">150</strong> / <strong id="player-maxhp">150</strong></span>
         </div>
         <div class="hp-bar-wrap">
           <div class="hp-bar" id="player-hp-bar" style="width: 100%;"></div>
@@ -310,7 +301,7 @@
     </div>
 
     <!-- =========================================================
-         C. スキルツリー画面（A / B / C ルート）
+         C. スキルツリー画面（基礎への控えめな上乗せ：中の下レベル）
          ========================================================= -->
     <div id="screen-skills" class="card" style="display: none;">
       <div class="between">
@@ -318,7 +309,7 @@
         <button class="btn-dark" onclick="switchScreen('lobby')">← ロビーへ戻る</button>
       </div>
       <p class="muted">
-        残りSP: <strong id="skill-sp">0</strong> ／ Cルートは防御を下げて火力を大きく上げる枠だよ。
+        残りSP: <strong id="skill-sp">0</strong> ／ スキルツリーは基礎への上乗せなので控えめ補正だよ。
       </p>
 
       <div class="row" style="margin-bottom: 12px;">
@@ -360,10 +351,9 @@
 
   <script>
     /* =========================================================
-       1. 設定・定数（階層ルール・リバース・敵専用攻撃・スキルツリー）
-       ※次はここに「格納庫：エレメント＆特殊能力あり/なし機体」を追加予定
+       1. 設定・定数（敵強化・スキルツリー控えめ補正・リバース）
        ========================================================= */
-    const STORAGE_KEY = 'floating_castle_fighter_save_v07';
+    const STORAGE_KEY = 'floating_castle_fighter_save_v08';
 
     const ONLINE_RANKING_CONFIG = {
       enabled: false,
@@ -374,9 +364,9 @@
     const GAME_CONFIG = {
       defaultPilotName: '星見の旅人',
       crystalCostSt: 100,
-      basePlayerStats: { maxHp: 160, atk: 42, def: 18 },
+      basePlayerStats: { maxHp: 150, atk: 36, def: 14 },
 
-      // 攻・防レベル強化＆リバース設定（1Lvあたりの強化は控えめ）
+      // 攻・防レベル強化＆リバース設定
       enhance: {
         baseMaxLevel: 5,
         maxLevelGainPerRebirth: 5,
@@ -396,21 +386,21 @@
 
       // 敵専用攻撃（20層以降で解禁）
       enemySpecialMoves: [
-        { name: '装甲貫通レーザー', desc: '防御を半分無視して攻撃', pierceRate: 0.5, powerMult: 1.25 },
-        { name: 'チャージ強撃', desc: '高威力の集中砲火', pierceRate: 0.0, powerMult: 1.5 },
-        { name: '攪乱ジャミング', desc: '自軍の攻撃が次ターン少し下がる', pierceRate: 0.0, powerMult: 1.0, jamTurns: 1 }
+        { name: '装甲貫通レーザー', pierceRate: 0.5, powerMult: 1.3 },
+        { name: 'チャージ強撃', pierceRate: 0.0, powerMult: 1.55 },
+        { name: '攪乱ジャミング', pierceRate: 0.0, powerMult: 1.05, jamTurns: 1 }
       ],
 
-      // スキルツリー（A / B / C）
+      // スキルツリー（基礎に少し足す程度の「中の下」補正）
       skillTree: [
         {
           id: 'routeA',
           title: 'Aルート：天狼・火力',
           accent: 'var(--accent-red)',
           nodes: [
-            { id: 'a1', name: 'A-1 星導照準', cost: 1, desc: '攻撃 +12', bonus: { hp: 0, atk: 12, def: 0 } },
-            { id: 'a2', name: 'A-2 軌道予測', cost: 2, desc: '攻撃 +22', bonus: { hp: 0, atk: 22, def: 0 } },
-            { id: 'a3', name: 'A-3 オリオン重砲', cost: 3, desc: '攻撃 +35 / HP +20', bonus: { hp: 20, atk: 35, def: 0 } }
+            { id: 'a1', name: 'A-1 星導照準', cost: 1, desc: '攻撃 +4', bonus: { hp: 0, atk: 4, def: 0 } },
+            { id: 'a2', name: 'A-2 軌道予測', cost: 2, desc: '攻撃 +7', bonus: { hp: 0, atk: 7, def: 0 } },
+            { id: 'a3', name: 'A-3 オリオン重砲', cost: 3, desc: '攻撃 +10 / HP +10', bonus: { hp: 10, atk: 10, def: 0 } }
           ]
         },
         {
@@ -418,9 +408,9 @@
           title: 'Bルート：聖盾・装甲',
           accent: 'var(--accent-blue)',
           nodes: [
-            { id: 'b1', name: 'B-1 星晶フレーム', cost: 1, desc: 'HP +35 / 防御 +4', bonus: { hp: 35, atk: 0, def: 4 } },
-            { id: 'b2', name: 'B-2 アイギス障壁', cost: 2, desc: 'HP +70 / 防御 +8', bonus: { hp: 70, atk: 0, def: 8 } },
-            { id: 'b3', name: 'B-3 恒星要塞装甲', cost: 3, desc: 'HP +120 / 防御 +14', bonus: { hp: 120, atk: 0, def: 14 } }
+            { id: 'b1', name: 'B-1 星晶フレーム', cost: 1, desc: 'HP +15 / 防御 +2', bonus: { hp: 15, atk: 0, def: 2 } },
+            { id: 'b2', name: 'B-2 アイギス障壁', cost: 2, desc: 'HP +25 / 防御 +3', bonus: { hp: 25, atk: 0, def: 3 } },
+            { id: 'b3', name: 'B-3 恒星要塞装甲', cost: 3, desc: 'HP +40 / 防御 +5', bonus: { hp: 40, atk: 0, def: 5 } }
           ]
         },
         {
@@ -428,9 +418,9 @@
           title: 'Cルート：背水・火力特化',
           accent: 'var(--accent-gold)',
           nodes: [
-            { id: 'c1', name: 'C-1 紅蓮の代償', cost: 1, desc: '攻撃 +24 / 防御 -5', bonus: { hp: 0, atk: 24, def: -5 } },
-            { id: 'c2', name: 'C-2 限界加速', cost: 2, desc: '攻撃 +45 / 防御 -10', bonus: { hp: 0, atk: 45, def: -10 } },
-            { id: 'c3', name: 'C-3 玻璃の超新星', cost: 3, desc: '攻撃 +75 / 防御 -15', bonus: { hp: 0, atk: 75, def: -15 } }
+            { id: 'c1', name: 'C-1 紅蓮の代償', cost: 1, desc: '攻撃 +8 / 防御 -3', bonus: { hp: 0, atk: 8, def: -3 } },
+            { id: 'c2', name: 'C-2 限界加速', cost: 2, desc: '攻撃 +14 / 防御 -5', bonus: { hp: 0, atk: 14, def: -5 } },
+            { id: 'c3', name: 'C-3 玻璃の超新星', cost: 3, desc: '攻撃 +22 / 防御 -8', bonus: { hp: 0, atk: 22, def: -8 } }
           ]
         }
       ],
@@ -448,7 +438,7 @@
       return {
         pilotName: GAME_CONFIG.defaultPilotName,
         st: 1000,
-        sp: 6,
+        sp: 4,
         crystals: 3,
         maxReachedFloor: 1,
         totalKills: 0,
@@ -472,6 +462,7 @@
         return {
           ...createInitialState(),
           ...parsed,
+          maxReachedFloor: Math.max(1, Math.min(100, Number(parsed.maxReachedFloor) || 1)),
           pilotName: (parsed.pilotName || GAME_CONFIG.defaultPilotName).trim() || GAME_CONFIG.defaultPilotName,
           unlockedSkills: Array.isArray(parsed.unlockedSkills) ? parsed.unlockedSkills : []
         };
@@ -491,7 +482,7 @@
     function resetSaveData() {
       playerState = createInitialState();
       saveGameData();
-      updateAllUI();
+      updateAllUI(true);
       showLobbyNotice('セーブデータを初期化したよ。');
     }
 
@@ -553,15 +544,12 @@
       let atk = GAME_CONFIG.basePlayerStats.atk;
       let def = GAME_CONFIG.basePlayerStats.def;
 
-      // 攻・防レベル強化（控えめ上昇）
       atk += playerState.atkLv * GAME_CONFIG.enhance.atkPerLevel;
       def += playerState.defLv * GAME_CONFIG.enhance.defPerLevel;
 
-      // リバース永続ボーナス
       atk += playerState.rebirthCount * GAME_CONFIG.rebirth.permAtkBonusPerRebirth;
       def += playerState.rebirthCount * GAME_CONFIG.rebirth.permDefBonusPerRebirth;
 
-      // スキルツリー
       GAME_CONFIG.skillTree.forEach((route) => {
         route.nodes.forEach((node) => {
           if (playerState.unlockedSkills.includes(node.id)) {
@@ -574,7 +562,7 @@
 
       return {
         maxHp: Math.max(60, maxHp),
-        atk: Math.max(15, atk),
+        atk: Math.max(12, atk),
         def: Math.max(0, def)
       };
     }
@@ -582,13 +570,13 @@
     /* =========================================================
        3. 画面切り替え・UI描画
        ========================================================= */
-    function switchScreen(screenName) {
+    function switchScreen(screenName, selectLatestFloor = false) {
       document.getElementById('screen-lobby').style.display = screenName === 'lobby' ? 'block' : 'none';
       document.getElementById('screen-battle').style.display = screenName === 'battle' ? 'block' : 'none';
       document.getElementById('screen-skills').style.display = screenName === 'skills' ? 'block' : 'none';
       document.getElementById('screen-ranking').style.display = screenName === 'ranking' ? 'block' : 'none';
 
-      updateAllUI();
+      updateAllUI(selectLatestFloor);
       if (screenName === 'ranking') {
         document.getElementById('input-pilot-name').value = playerState.pilotName;
         refreshOnlineRanking();
@@ -612,22 +600,30 @@
       showLobbyNotice('星辰の回復晶を1個購入したよ！');
     }
 
-    function populateFloorSelect() {
+    // 到達した階層（1〜maxReachedFloor）だけを選択肢に出す。先の層は出さない。
+    function populateFloorSelect(selectLatest = false) {
       const sel = document.getElementById('select-tower');
       if (!sel) return;
-      const currentVal = Number(sel.value || playerState.maxReachedFloor || 1);
+
+      const maxSelectable = Math.max(1, Math.min(100, playerState.maxReachedFloor));
+      const prevVal = Number(sel.value) || maxSelectable;
+
       let html = '';
-      const maxSelectable = Math.min(100, playerState.maxReachedFloor);
       for (let f = 1; f <= maxSelectable; f++) {
         const isBoss = (f % 2 === 0) || (f % 5 === 0);
         const tag = isBoss ? ' [BOSS]' : '';
         html += `<option value="${f}">第${f}層${tag}</option>`;
       }
       sel.innerHTML = html;
-      sel.value = String(Math.min(maxSelectable, Math.max(1, currentVal)));
+
+      if (selectLatest) {
+        sel.value = String(maxSelectable);
+      } else {
+        sel.value = String(Math.min(maxSelectable, Math.max(1, prevVal)));
+      }
     }
 
-    function updateAllUI() {
+    function updateAllUI(selectLatestFloor = false) {
       const stats = getComputedPlayerStats();
       const maxLv = getCurrentMaxLevel();
       const req = getRebirthRequirements();
@@ -641,7 +637,7 @@
       document.getElementById('lobby-rebirth').textContent = playerState.rebirthCount;
 
       document.getElementById('next-floor-label').textContent = Math.min(100, playerState.maxReachedFloor);
-      populateFloorSelect();
+      populateFloorSelect(selectLatestFloor);
 
       document.getElementById('enh-max-lv').textContent = maxLv;
       document.getElementById('atk-lv').textContent = playerState.atkLv;
@@ -695,12 +691,7 @@
     }
 
     /* =========================================================
-       4. 階層戦闘システム
-          - 2と5の倍数: ボス
-          - 10層ごと: 敵強化段階UP
-          - 20層以降: 敵専用攻撃手段追加
-          - 50層以降: 敵人数が少しずつ増加
-          - 60層以降: 敵が一斉攻撃してくる
+       4. 階層戦闘システム（敵をしっかり強化）
        ========================================================= */
     const battleState = {
       active: false,
@@ -713,10 +704,10 @@
       floor: 1,
       isBossFloor: false,
       startTimeMs: 0,
-      playerHp: 160,
-      playerMaxHp: 160,
-      playerAtk: 42,
-      playerDef: 18,
+      playerHp: 150,
+      playerMaxHp: 150,
+      playerAtk: 36,
+      playerDef: 14,
       enemies: [],
       rewardSt: 0,
       rewardSp: 0
@@ -735,14 +726,14 @@
     function createEnemiesForFloor(floor) {
       const count = getEnemyCountForFloor(floor);
       const boss = isBossFloor(floor);
-      const tier = Math.floor((floor - 1) / 10); // 10層ごとに強化段階+1
-      const tierMult = 1 + tier * 0.28;
+      const tier = Math.floor((floor - 1) / 10); // 10層ごとに強化段階UP
+      const tierMult = 1 + tier * 0.35;
 
       const list = [];
       for (let i = 0; i < count; i++) {
         const isLeaderBoss = boss && i === 0;
-        const baseHp = (isLeaderBoss ? 140 : 75) + floor * 6;
-        const baseAtk = (isLeaderBoss ? 18 : 11) + floor * 0.8;
+        const baseHp = (isLeaderBoss ? 220 : 120) + floor * 14;
+        const baseAtk = (isLeaderBoss ? 28 : 19) + floor * 2.0;
         const hp = Math.round(baseHp * tierMult);
         const atk = Math.round(baseAtk * tierMult);
 
@@ -753,7 +744,7 @@
           hp,
           maxHp: hp,
           atk,
-          rewardSt: Math.round((isLeaderBoss ? 140 : 60) * tierMult),
+          rewardSt: Math.round((isLeaderBoss ? 150 : 70) * tierMult),
           rewardSp: isLeaderBoss ? 1 : 0
         });
       }
@@ -869,7 +860,6 @@
       battleState.turnCount += 1;
       document.getElementById('btn-attack').disabled = true;
 
-      // 自軍攻撃（ジャミング中は威力ダウン）
       const target = battleState.enemies.find((e) => e.hp > 0);
       if (target) {
         const atkMult = battleState.jammedTurns > 0 ? 0.75 : 1.0;
@@ -891,27 +881,25 @@
         return;
       }
 
-      // 敵ターン（60層以降は一定確率/周期で一斉攻撃）
       const alive = battleState.enemies.filter((e) => e.hp > 0);
       const isAllOutAttack = battleState.floor >= 60 && (battleState.turnCount % 3 === 0);
 
       if (isAllOutAttack) {
         let total = 0;
         alive.forEach((e) => {
-          const dmg = Math.max(3, Math.round(e.atk * 1.1 - battleState.playerDef * 0.5));
+          const dmg = Math.max(4, Math.round(e.atk * 1.1 - battleState.playerDef * 0.5));
           battleState.playerHp = Math.max(0, battleState.playerHp - dmg);
           total += dmg;
         });
         appendLog(`【一斉攻撃】敵全 ${alive.length} 機が同時砲撃！合計 ${total} のダメージ！`);
       } else {
-        // 通常は先頭の生存機が攻撃（20層以降は敵専用攻撃をランダム使用）
         const attacker = alive[0];
-        let dmg = Math.max(3, attacker.atk - Math.floor(battleState.playerDef * 0.6));
+        let dmg = Math.max(4, attacker.atk - Math.floor(battleState.playerDef * 0.6));
 
         if (battleState.floor >= 20 && Math.random() < 0.35) {
           const move = GAME_CONFIG.enemySpecialMoves[Math.floor(Math.random() * GAME_CONFIG.enemySpecialMoves.length)];
           const effectiveDef = battleState.playerDef * (1 - (move.pierceRate || 0));
-          dmg = Math.max(4, Math.round(attacker.atk * move.powerMult - effectiveDef * 0.6));
+          dmg = Math.max(6, Math.round(attacker.atk * move.powerMult - effectiveDef * 0.6));
           if (move.jamTurns) battleState.jammedTurns = Math.max(battleState.jammedTurns, move.jamTurns);
           appendLog(`【敵専用技】${attacker.name} の「${move.name}」！${dmg} のダメージ！`);
         } else {
@@ -928,7 +916,7 @@
         battleState.resolving = true;
         battleState.turnBusy = false;
         document.getElementById('battle-status').textContent = '敗北・帰還中';
-        finishBattleAndReturnLobby('自軍HPが0になった…ロビーへ戻ります。');
+        finishBattleAndReturnLobby('自軍HPが0になった…ロビーへ戻ります。', false);
         return;
       }
 
@@ -955,8 +943,10 @@
       playerState.st += battleState.rewardSt;
       playerState.sp += battleState.rewardSp;
 
+      let unlockedNext = false;
       if (battleState.floor >= playerState.maxReachedFloor && playerState.maxReachedFloor < 100) {
         playerState.maxReachedFloor += 1;
+        unlockedNext = true;
       }
 
       if (battleState.floor === 100 && (playerState.bestTimeSec === null || elapsedSec < playerState.bestTimeSec)) {
@@ -965,18 +955,18 @@
       }
 
       saveGameData();
-      updateAllUI();
 
       appendLog(
         `第${battleState.floor}層 制覇！報酬 ${battleState.rewardSt} St` +
         (battleState.rewardSp > 0 ? ` / SP +${battleState.rewardSp}` : '') +
-        ` を獲得！ロビーへ戻ります…`
+        (unlockedNext ? ` ／ 第${playerState.maxReachedFloor}層が解放！` : '') +
+        ` ロビーへ戻ります…`
       );
 
-      finishBattleAndReturnLobby(null);
+      finishBattleAndReturnLobby(null, unlockedNext);
     }
 
-    function finishBattleAndReturnLobby(customMessage) {
+    function finishBattleAndReturnLobby(customMessage, selectLatest = false) {
       battleState.active = false;
       battleState.resolving = true;
       battleState.turnBusy = false;
@@ -989,7 +979,7 @@
 
       battleState.returnTimerId = setTimeout(() => {
         battleState.returnTimerId = null;
-        switchScreen('lobby');
+        switchScreen('lobby', selectLatest);
       }, ONLINE_RANKING_CONFIG.returnToLobbyDelayMs);
     }
 
@@ -1115,7 +1105,7 @@
         .join('\n');
     }
 
-    updateAllUI();
+    updateAllUI(true);
   </script>
 </body>
 </html>
