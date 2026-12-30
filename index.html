@@ -183,7 +183,7 @@
           <div class="row">
             <h2 style="margin: 0; font-size: 18px;">天空港アストラル</h2>
             <span class="badge" id="lobby-pilot-badge">星見の旅人</span>
-            <span class="badge" style="background: rgba(56, 189, 248, 0.14); border-color: rgba(56, 189, 248, 0.55); color: #7dd3fc;">v0.19</span>
+            <span class="badge" style="background: rgba(56, 189, 248, 0.14); border-color: rgba(56, 189, 248, 0.55); color: #7dd3fc;">v0.20</span>
           </div>
           <div class="row">
             <button class="btn-blue" onclick="manualSaveNow()" style="padding: 6px 10px; font-size: 12px;">手動セーブ</button>
@@ -379,9 +379,9 @@
 
   <script>
     /* =========================================================
-       1. 設定・定数（v0.19：リバース条件レベルダウン）
+       1. 設定・定数（v0.20：リバース条件をさらに引き下げ）
        ========================================================= */
-    const STORAGE_KEY = 'floating_castle_fighter_save_v019';
+    const STORAGE_KEY = 'floating_castle_fighter_save_v020';
 
     const ONLINE_RANKING_CONFIG = {
       enabled: false,
@@ -404,10 +404,10 @@
         costPerLevel: 40
       },
       rebirth: {
-        baseKillsRequired: 10,
-        killsStepPerRebirth: 10,
-        baseStRequired: 500,
-        stStepPerRebirth: 400,
+        baseKillsRequired: 5,
+        killsStepPerRebirth: 5,
+        baseStRequired: 200,
+        stStepPerRebirth: 200,
         permAtkBonusPerRebirth: 4,
         permDefBonusPerRebirth: 2
       },
@@ -581,10 +581,10 @@
     }
 
     function getRebirthRequirements() {
-      const r = playerState.rebirthCount;
+      const r = Math.max(0, Number(playerState.rebirthCount) || 0);
       return {
-        kills: GAME_CONFIG.rebirth.baseKillsRequired + r * GAME_CONFIG.rebirth.killsStepPerRebirth,
-        st: GAME_CONFIG.rebirth.baseStRequired + r * GAME_CONFIG.rebirth.stStepPerRebirth
+        kills: Math.max(1, GAME_CONFIG.rebirth.baseKillsRequired + r * GAME_CONFIG.rebirth.killsStepPerRebirth),
+        st: Math.max(0, GAME_CONFIG.rebirth.baseStRequired + r * GAME_CONFIG.rebirth.stStepPerRebirth)
       };
     }
 
