@@ -6,7 +6,7 @@
   <title>浮遊城 戦闘機</title>
   <style>
     /* =========================================================
-       0. スタイル設定（ダーク宇宙テーマ・カード・ボタン）
+       0. スタイル設定（宇宙ダークUI・カード・ボタン・バー）
        ========================================================= */
     :root {
       --bg-dark: #070b14;
@@ -55,6 +55,15 @@
       margin-bottom: 10px;
     }
 
+    .sealed-box {
+      background: rgba(9, 13, 24, 0.85);
+      border: 1px solid #233252;
+      border-radius: 10px;
+      padding: 16px;
+      text-align: center;
+      color: var(--text-muted);
+    }
+
     .row {
       display: flex;
       flex-wrap: wrap;
@@ -83,7 +92,6 @@
     }
 
     @media (max-width: 640px) {
-      .grid-2,
       .grid-3 {
         grid-template-columns: 1fr;
       }
@@ -95,18 +103,18 @@
       border-radius: 999px;
       font-size: 12px;
       font-weight: 600;
-      background: rgba(56, 189, 248, 0.14);
-      border: 1px solid var(--accent-blue);
-      color: var(--accent-blue);
+      background: rgba(245, 158, 11, 0.14);
+      border: 1px solid rgba(245, 158, 11, 0.55);
+      color: #fbbf24;
     }
 
     .pill {
       background: #0b1120;
       border: 1px solid var(--panel-border);
       border-radius: 8px;
-      padding: 6px 10px;
+      padding: 7px 12px;
       font-size: 13px;
-      font-weight: 600;
+      font-weight: 700;
     }
 
     button {
@@ -114,7 +122,7 @@
       border-radius: 8px;
       padding: 10px 14px;
       font-size: 14px;
-      font-weight: 600;
+      font-weight: 700;
       color: #fff;
       background: #334155;
       cursor: pointer;
@@ -144,7 +152,7 @@
 
     select {
       flex: 1;
-      min-width: 200px;
+      min-width: 190px;
     }
 
     input[type="text"] {
@@ -191,9 +199,10 @@
 <body>
   <div class="container">
     <!-- =========================================================
-         A. ロビー画面（元の「天空港アストラル」構成ベース）
+         A. ロビー画面（天空港アストラル構成）
          ========================================================= -->
     <div id="screen-lobby">
+      <!-- A-1. 拠点ステータスバー -->
       <div class="card">
         <div class="between" style="margin-bottom: 10px;">
           <div class="row">
@@ -215,6 +224,7 @@
         </div>
       </div>
 
+      <!-- A-2. 宙域出撃・星屑の螺旋塔 -->
       <div class="card">
         <h3 style="margin: 0 0 6px; font-size: 16px;">宙域出撃・星屑の螺旋塔</h3>
         <p class="muted" style="margin: 0 0 12px;">
@@ -235,15 +245,17 @@
             <option value="1">第1層 [疾風星霊]（強化Lv.1）</option>
             <option value="10">第10層 [氷晶星霊]（強化Lv.2）</option>
             <option value="50">第50層 [天鋼星霊]（強化Lv.5）</option>
+            <option value="100">第100層 [星天の試練]（強化Lv.10）</option>
           </select>
           <button class="btn-blue" onclick="startBattle('tower')">螺旋塔へ</button>
         </div>
 
         <div class="muted" id="lobby-best-time">
-          100層最速タイム: 未記録（撃破で番付に登録！）
+          100層最速タイム: 未記録（第100層撃破で番付に登録！）
         </div>
       </div>
 
+      <!-- A-3. 格納庫・星霊術・カジノ・番付 -->
       <div class="card">
         <h3 style="margin: 0 0 6px; font-size: 16px;">格納庫・星霊術・カジノ・番付</h3>
         <p class="muted" style="margin: 0 0 12px;">
@@ -251,17 +263,51 @@
         </p>
 
         <div class="grid-2" style="margin-bottom: 8px;">
-          <button class="btn-blue" onclick="showNotice('格納庫・機体弾丸追加は今後のアプデで順次拡張予定です。')">格納庫・編成</button>
+          <button class="btn-blue" onclick="showLobbyNotice('格納庫・機体弾丸（6〜7種追加）は順次追加予定です。')">格納庫・編成</button>
           <button class="btn-purple" onclick="switchScreen('skills')">星霊術・分岐</button>
         </div>
 
         <div class="grid-2" style="margin-bottom: 8px;">
-          <button class="btn-gold" onclick="showNotice('星屑カジノはバランス調整後に追加予定です。')">星屑カジノ</button>
+          <button class="btn-gold" onclick="showLobbyNotice('星屑カジノはバランス調整後に追加予定です。')">星屑カジノ</button>
           <button class="btn-dark" onclick="switchScreen('ranking')">称号・番付</button>
         </div>
 
-        <button class="btn-red" style="width: 100%;" onclick="showNotice('模擬戦・PvPは今後のアプデで実装予定です。')">模擬戦・PvP</button>
+        <button class="btn-red" style="width: 100%;" onclick="showLobbyNotice('模擬戦・PvPは今後のアプデで実装予定です。')">模擬戦・PvP</button>
         <div id="lobby-notice" class="muted" style="margin-top: 8px; color: var(--accent-blue);"></div>
+      </div>
+
+      <!-- A-4. 7元素の巨塔 -->
+      <div class="card">
+        <h3 style="margin: 0 0 6px; font-size: 16px;">7元素の巨塔（各100層・50層で限定武装 / 100層で限定弾丸）</h3>
+        <p class="muted" style="margin: 0 0 12px;">
+          10層ごとに敵が段階強化されます。50層と100層で固有の星霊武装を獲得できます。
+        </p>
+        <div class="sealed-box" id="seven-towers-box">
+          <strong>【エンドコンテンツ】7元素の巨塔は封印されています</strong><br />
+          <span style="font-size: 12px;">解放条件：星屑の螺旋塔 第100層 を制覇する（現在到達: <span id="sealed-tower-floor">1</span>/100層）</span>
+        </div>
+      </div>
+
+      <!-- A-5. 武装召喚（ガチャ） -->
+      <div class="card">
+        <h3 style="margin: 0 0 6px; font-size: 16px;">武装召喚（ガチャ）</h3>
+        <p class="muted" style="margin: 0 0 12px;">
+          重複獲得で武装の改造Lvが上昇します。
+        </p>
+        <div class="row" style="margin-bottom: 8px;">
+          <button class="btn-gold" id="btn-free-summon" onclick="claimFreeSummon()">本日無料召喚</button>
+          <button class="btn-purple" onclick="pullPaidSummon()">1回召喚 (500 St)</button>
+        </div>
+        <div class="muted" id="summon-status-text">本日分：未受取</div>
+      </div>
+
+      <!-- A-6. 補給物資 -->
+      <div class="card">
+        <h3 style="margin: 0 0 6px; font-size: 16px;">補給物資</h3>
+        <p class="muted" style="margin: 0 0 12px;">
+          戦闘中にHPを50%回復する「星辰の回復晶」を購入します。
+        </p>
+        <button class="btn-green" onclick="buyCrystal()">回復晶を購入 (100 St)</button>
       </div>
     </div>
 
@@ -278,7 +324,7 @@
       <div class="sub-card" style="margin-top: 12px;">
         <div class="between">
           <strong>自軍部隊</strong>
-          <span style="font-size: 13px;">HP: <strong id="player-hp">150</strong> / <strong id="player-maxhp">150</strong></span>
+          <span style="font-size: 13px;">HP: <strong id="player-hp">160</strong> / <strong id="player-maxhp">160</strong></span>
         </div>
         <div class="hp-bar-wrap">
           <div class="hp-bar" id="player-hp-bar" style="width: 100%;"></div>
@@ -294,7 +340,11 @@
 
       <div class="grid-2" style="margin-top: 12px;">
         <button id="btn-attack" class="btn-red" onclick="onAttackButton()">攻撃する</button>
-        <button id="btn-retreat" class="btn-dark" onclick="finishBattleAndReturnLobby('撤退したためロビーへ戻ります。')">撤退してロビーへ</button>
+        <button id="btn-heal" class="btn-green" onclick="useCrystalInBattle()">回復晶を使う（残<span id="battle-crystal-count">0</span>）</button>
+      </div>
+
+      <div style="margin-top: 8px;">
+        <button id="btn-retreat" class="btn-dark" style="width: 100%;" onclick="finishBattleAndReturnLobby('撤退したためロビーへ戻ります。')">撤退してロビーへ</button>
       </div>
 
       <div style="margin-top: 12px;">
@@ -308,7 +358,7 @@
          ========================================================= -->
     <div id="screen-skills" class="card" style="display: none;">
       <div class="between">
-        <h2 style="margin: 0; font-size: 18px;">スキルツリー（A / B / C ルート）</h2>
+        <h2 style="margin: 0; font-size: 18px;">星霊術・スキルツリー（A / B / C）</h2>
         <button class="btn-dark" onclick="switchScreen('lobby')">← ロビーへ戻る</button>
       </div>
       <p class="muted">
@@ -358,7 +408,7 @@
     /* =========================================================
        1. 設定・定数（機体6〜7種・弾丸6〜7種・敵バランス・スキル・イベント用）
        ========================================================= */
-    const STORAGE_KEY = 'floating_castle_fighter_save_v05';
+    const STORAGE_KEY = 'floating_castle_fighter_save_v06';
 
     const ONLINE_RANKING_CONFIG = {
       enabled: false,
@@ -368,19 +418,19 @@
 
     const GAME_CONFIG = {
       defaultPilotName: '星見の旅人',
+      crystalCostSt: 100,
+      paidSummonCostSt: 500,
       basePlayerStats: {
         maxHp: 160,
         atk: 45,
         def: 20
       },
-      // 敵機体数ルール（基本3機／50回目から少しずつ増やす）
       enemyCountRule: {
         baseCount: 3,
         increaseStartBattle: 50,
         stepBattles: 10,
         maxEnemies: 8
       },
-      // 敵の強さ（以前より少し強め程度で、強すぎて詰まらないバランス）
       enemyPowerRule: {
         baseHp: 85,
         hpPerBattle: 7,
@@ -388,7 +438,6 @@
         atkPerBattle: 1.0,
         post50MultiplierStep: 0.03
       },
-      // スキルツリー（A: 攻撃 / B: 防御・HP / C: 防御ダウン＋火力アップ）
       skillTree: [
         {
           id: 'routeA',
@@ -431,6 +480,11 @@
     /* =========================================================
        2. セーブデータ・プレイヤー状態管理・ステータス計算
        ========================================================= */
+    function getTodayKey() {
+      const now = new Date();
+      return `${now.getFullYear()}-${now.getMonth() + 1}-${now.getDate()}`;
+    }
+
     function createInitialState() {
       return {
         pilotName: GAME_CONFIG.defaultPilotName,
@@ -440,6 +494,7 @@
         towerFloor: 1,
         battleCount: 0,
         soundOn: true,
+        freeSummonDate: '',
         bestTimeSec: null,
         bestTimeText: '未記録',
         unlockedSkills: []
@@ -477,7 +532,7 @@
       playerState = createInitialState();
       saveGameData();
       updateAllUI();
-      showNotice('セーブデータを初期化したよ。');
+      showLobbyNotice('セーブデータを初期化したよ。');
     }
 
     function toggleSound() {
@@ -509,7 +564,7 @@
     }
 
     /* =========================================================
-       3. 画面切り替え・UI描画
+       3. 画面切り替え・UI描画・ロビー施設処理
        ========================================================= */
     function switchScreen(screenName) {
       document.getElementById('screen-lobby').style.display = screenName === 'lobby' ? 'block' : 'none';
@@ -524,13 +579,52 @@
       }
     }
 
-    function showNotice(text) {
+    function showLobbyNotice(text) {
       const el = document.getElementById('lobby-notice');
       if (el) el.textContent = text;
     }
 
+    function buyCrystal() {
+      if (playerState.st < GAME_CONFIG.crystalCostSt) {
+        showLobbyNotice('資金（St）が足りないよ！');
+        return;
+      }
+      playerState.st -= GAME_CONFIG.crystalCostSt;
+      playerState.crystals += 1;
+      saveGameData();
+      updateAllUI();
+      showLobbyNotice('星辰の回復晶を1個購入したよ！');
+    }
+
+    function claimFreeSummon() {
+      const today = getTodayKey();
+      if (playerState.freeSummonDate === today) {
+        showLobbyNotice('本日分の無料召喚は受取済みだよ（明日また召喚できます）。');
+        return;
+      }
+      playerState.freeSummonDate = today;
+      playerState.sp += 1;
+      saveGameData();
+      updateAllUI();
+      showLobbyNotice('本日無料召喚を受け取ったよ！強化SP +1 を獲得！');
+    }
+
+    function pullPaidSummon() {
+      if (playerState.st < GAME_CONFIG.paidSummonCostSt) {
+        showLobbyNotice('1回召喚には 500 St が必要だよ！');
+        return;
+      }
+      playerState.st -= GAME_CONFIG.paidSummonCostSt;
+      playerState.sp += 2;
+      saveGameData();
+      updateAllUI();
+      showLobbyNotice('武装召喚を実行！強化SP +2 を獲得！');
+    }
+
     function updateAllUI() {
       const stats = getComputedPlayerStats();
+      const today = getTodayKey();
+      const freeClaimed = playerState.freeSummonDate === today;
 
       document.getElementById('lobby-pilot-badge').textContent = playerState.pilotName;
       document.getElementById('lobby-tower').textContent = playerState.towerFloor;
@@ -538,6 +632,13 @@
       document.getElementById('lobby-sp').textContent = playerState.sp;
       document.getElementById('lobby-crystal').textContent = playerState.crystals;
       document.getElementById('btn-sound').textContent = playerState.soundOn ? '音ON' : '音OFF';
+      document.getElementById('sealed-tower-floor').textContent = playerState.towerFloor;
+
+      document.getElementById('btn-free-summon').disabled = freeClaimed;
+      document.getElementById('summon-status-text').textContent = freeClaimed
+        ? '本日分：受取済み（明日また召喚できます）'
+        : '本日分：未受取（本日無料召喚が可能）';
+
       document.getElementById('lobby-best-time').textContent =
         `100層最速タイム: ${playerState.bestTimeText}（通算交戦: ${playerState.battleCount}回）`;
 
@@ -665,6 +766,10 @@
     function renderBattleUI() {
       document.getElementById('player-hp').textContent = Math.max(0, battleState.playerHp);
       document.getElementById('player-maxhp').textContent = battleState.playerMaxHp;
+      document.getElementById('battle-crystal-count').textContent = playerState.crystals;
+      document.getElementById('btn-heal').disabled =
+        !battleState.active || battleState.resolving || playerState.crystals <= 0;
+
       const pPct = Math.max(0, (battleState.playerHp / battleState.playerMaxHp) * 100);
       document.getElementById('player-hp-bar').style.width = `${pPct}%`;
 
@@ -690,6 +795,19 @@
           `;
         })
         .join('');
+    }
+
+    function useCrystalInBattle() {
+      if (!battleState.active || battleState.resolving || playerState.crystals <= 0) return;
+
+      playerState.crystals -= 1;
+      const healAmount = Math.max(20, Math.floor(battleState.playerMaxHp * 0.5));
+      battleState.playerHp = Math.min(battleState.playerMaxHp, battleState.playerHp + healAmount);
+
+      saveGameData();
+      updateAllUI();
+      renderBattleUI();
+      appendLog(`星辰の回復晶を使用！HPが ${healAmount} 回復した！`);
     }
 
     function onAttackButton() {
@@ -747,6 +865,7 @@
       battleState.turnBusy = false;
 
       document.getElementById('btn-attack').disabled = true;
+      document.getElementById('btn-heal').disabled = true;
       document.getElementById('btn-retreat').disabled = true;
       document.getElementById('battle-status').textContent = '撃破完了・帰還中';
 
@@ -782,6 +901,7 @@
       battleState.resolving = true;
       battleState.turnBusy = false;
       document.getElementById('btn-attack').disabled = true;
+      document.getElementById('btn-heal').disabled = true;
       document.getElementById('btn-retreat').disabled = true;
 
       if (customMessage) appendLog(customMessage);
