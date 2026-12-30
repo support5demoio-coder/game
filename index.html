@@ -5,9 +5,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>浮遊城 戦闘機</title>
   <style>
-    /* =========================================================
-       0. スタイル設定（宇宙ダークUI・カード・ボタン・バー）
-       ========================================================= */
     :root {
       --bg-dark: #070b14;
       --panel-bg: rgba(19, 27, 46, 0.94);
@@ -54,11 +51,9 @@
     .between { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
     .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
     .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
-    .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
 
     @media (max-width: 640px) {
       .grid-3 { grid-template-columns: 1fr; }
-      .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
 
     .badge {
@@ -72,41 +67,13 @@
       color: #fbbf24;
     }
 
-    .badge-boss {
-      background: rgba(239, 68, 68, 0.2);
-      border-color: rgba(239, 68, 68, 0.7);
-      color: #fca5a5;
-    }
-
-    .badge-type-atk {
-      background: rgba(239, 68, 68, 0.16);
-      border-color: rgba(239, 68, 68, 0.55);
-      color: #f87171;
-    }
-
-    .badge-type-tank {
-      background: rgba(56, 189, 248, 0.16);
-      border-color: rgba(56, 189, 248, 0.55);
-      color: #7dd3fc;
-    }
-
-    .badge-elem {
-      background: rgba(168, 85, 247, 0.18);
-      border-color: rgba(168, 85, 247, 0.65);
-      color: #d8b4fe;
-    }
-
-    .badge-adv {
-      background: rgba(34, 197, 94, 0.22);
-      border-color: rgba(34, 197, 94, 0.8);
-      color: #86efac;
-    }
-
-    .badge-disadv {
-      background: rgba(239, 68, 68, 0.22);
-      border-color: rgba(239, 68, 68, 0.8);
-      color: #fca5a5;
-    }
+    .badge-boss { background: rgba(239, 68, 68, 0.2); border-color: rgba(239, 68, 68, 0.7); color: #fca5a5; }
+    .badge-type-atk { background: rgba(239, 68, 68, 0.16); border-color: rgba(239, 68, 68, 0.55); color: #f87171; }
+    .badge-type-tank { background: rgba(56, 189, 248, 0.16); border-color: rgba(56, 189, 248, 0.55); color: #7dd3fc; }
+    .badge-elem { background: rgba(168, 85, 247, 0.18); border-color: rgba(168, 85, 247, 0.65); color: #d8b4fe; }
+    .badge-combo { background: rgba(245, 158, 11, 0.24); border-color: rgba(245, 158, 11, 0.85); color: #fde68a; }
+    .badge-adv { background: rgba(34, 197, 94, 0.22); border-color: rgba(34, 197, 94, 0.8); color: #86efac; }
+    .badge-disadv { background: rgba(239, 68, 68, 0.22); border-color: rgba(239, 68, 68, 0.8); color: #fca5a5; }
 
     .pill {
       background: #0b1120;
@@ -137,8 +104,7 @@
     .btn-purple { background: #7e22ce; }
     .btn-dark { background: #1e293b; border: 1px solid var(--panel-border); }
 
-    input[type="text"],
-    select {
+    input[type="text"], select {
       background: #0b1120;
       color: var(--text-main);
       border: 1px solid var(--panel-border);
@@ -147,24 +113,16 @@
       font-size: 14px;
     }
 
-    input[type="text"] {
-      flex: 1;
-      min-width: 180px;
-    }
-
-    select {
-      min-width: 170px;
-      font-weight: 700;
-      cursor: pointer;
-    }
+    input[type="text"] { flex: 1; min-width: 180px; }
+    select { min-width: 170px; font-weight: 700; cursor: pointer; }
 
     .log-box {
       background: #090d18;
       border: 1px solid var(--panel-border);
       border-radius: 8px;
       padding: 12px;
-      min-height: 110px;
-      max-height: 230px;
+      min-height: 120px;
+      max-height: 240px;
       overflow-y: auto;
       font-size: 13px;
       white-space: pre-line;
@@ -178,15 +136,8 @@
       margin-top: 6px;
     }
 
-    .hp-bar {
-      height: 100%;
-      background: linear-gradient(90deg, #22c55e, #38bdf8);
-      transition: width 0.2s ease;
-    }
-
-    .hp-bar.enemy {
-      background: linear-gradient(90deg, #ef4444, #f59e0b);
-    }
+    .hp-bar { height: 100%; background: linear-gradient(90deg, #22c55e, #38bdf8); transition: width 0.2s ease; }
+    .hp-bar.enemy { background: linear-gradient(90deg, #ef4444, #f59e0b); }
 
     .roulette-slot {
       text-align: center;
@@ -241,7 +192,7 @@
           <div class="row">
             <h2 style="margin: 0; font-size: 18px;">天空港アストラル</h2>
             <span class="badge" id="lobby-pilot-badge">星見の旅人</span>
-            <span class="badge" style="background: rgba(56, 189, 248, 0.14); border-color: rgba(56, 189, 248, 0.55); color: #7dd3fc;">v0.29</span>
+            <span class="badge" style="background: rgba(56, 189, 248, 0.14); border-color: rgba(56, 189, 248, 0.55); color: #7dd3fc;">v0.30</span>
           </div>
           <div class="row">
             <button class="btn-blue" onclick="manualSaveNow()" style="padding: 6px 10px; font-size: 12px;">手動セーブ</button>
@@ -263,7 +214,7 @@
 
         <div class="row" style="margin-bottom: 8px;">
           <div class="pill">出撃機: <strong id="lobby-unit-name">-</strong></div>
-          <div class="pill">エレメント: <strong id="lobby-element-name">-</strong></div>
+          <div class="pill">固定属性: <strong id="lobby-element-name">-</strong></div>
           <div class="pill">特殊能力: <strong id="lobby-ability-mode">-</strong></div>
         </div>
 
@@ -273,7 +224,7 @@
       <div class="card">
         <h3 style="margin: 0 0 6px; font-size: 16px;">星屑の螺旋塔（全100層）</h3>
         <p class="muted" style="margin: 0 0 10px;">
-          第1層は敵HP150・攻撃15固定、2〜10層は平均HP1,000、11〜20層は平均HP2,000…と上昇。到達済みの階数を選んで出撃できます。
+          敵も複合属性を持ち、エレメント技・複合技・回復晶（クールタイムあり）を使用してきます。
         </p>
 
         <div class="row" style="margin-bottom: 10px;">
@@ -294,10 +245,6 @@
           <h3 style="margin: 0; font-size: 16px;">機体強化 ＆ リバース</h3>
           <span class="badge">上限 Lv.<span id="enh-max-lv">5</span></span>
         </div>
-        <p class="muted" style="margin: 0 0 10px;">
-          1レベルの強化は控えめ。撃破数と資金を貯めてリバースしよう！
-        </p>
-
         <div class="grid-2" style="margin-bottom: 10px;">
           <div class="sub-card" style="margin-bottom: 0;">
             <div><strong>攻撃力 Lv.<span id="atk-lv">0</span></strong> / <span id="atk-max-lv">5</span></div>
@@ -325,7 +272,7 @@
         <h3 style="margin: 0 0 6px; font-size: 16px;">格納庫・星霊術・ルーレット・番付</h3>
         <div class="grid-2" style="margin-bottom: 8px;">
           <button class="btn-blue" onclick="switchScreen('hangar')">格納庫・編成</button>
-          <button class="btn-purple" onclick="switchScreen('skills')">星霊術・分岐</button>
+          <button class="btn-purple" onclick="switchScreen('skills')">星霊術・技ツリー</button>
         </div>
         <div class="grid-2">
           <button class="btn-gold" onclick="switchScreen('roulette')">星屑ルーレット</button>
@@ -336,7 +283,7 @@
 
       <div class="card">
         <h3 style="margin: 0 0 6px; font-size: 16px;">補給物資</h3>
-        <p class="muted" style="margin: 0 0 10px;">戦闘中にHPを50%回復する「星辰の回復晶」を購入します。</p>
+        <p class="muted" style="margin: 0 0 10px;">戦闘中にHPを50%回復する「星辰の回復晶」（使用後クールタイムあり）を購入します。</p>
         <button class="btn-green" onclick="buyCrystal()">回復晶を購入 (100 St)</button>
       </div>
     </div>
@@ -354,7 +301,7 @@
 
       <div class="sub-card" style="margin-top: 12px;">
         <div class="between">
-          <strong>自軍部隊（<span id="battle-element-label">-</span>）</strong>
+          <strong>自軍：<span id="battle-unit-name">-</span>（<span id="battle-element-label">-</span>）</strong>
           <span style="font-size: 13px;">HP: <strong id="player-hp">150</strong> / <strong id="player-maxhp">150</strong></span>
         </div>
         <div class="hp-bar-wrap">
@@ -369,13 +316,14 @@
         <div id="enemy-list"></div>
       </div>
 
-      <div class="grid-2" style="margin-top: 12px;">
-        <button id="btn-attack" class="btn-red" onclick="onAttackButton()">攻撃する</button>
-        <button id="btn-heal" class="btn-green" onclick="useCrystalInBattle()">回復晶（残<span id="battle-crystal-count">0</span>）</button>
-      </div>
-
-      <div style="margin-top: 8px;">
-        <button id="btn-retreat" class="btn-dark" style="width: 100%;" onclick="finishBattleAndReturnLobby('撤退したためロビーへ戻ります。')">撤退してロビーへ</button>
+      <!-- 技コマンド（エレメント技・複合技・回復晶CT） -->
+      <div class="sub-card" style="margin-top: 12px;">
+        <div class="muted" style="margin-bottom: 6px;">行動を選択</div>
+        <div class="grid-2" id="battle-skill-buttons" style="margin-bottom: 8px;"></div>
+        <div class="grid-2">
+          <button id="btn-heal" class="btn-green" onclick="useCrystalInBattle()">回復晶</button>
+          <button id="btn-retreat" class="btn-dark" onclick="finishBattleAndReturnLobby('撤退したためロビーへ戻ります。')">撤退してロビーへ</button>
+        </div>
       </div>
 
       <div style="margin-top: 12px;">
@@ -384,14 +332,14 @@
       </div>
     </div>
 
-    <!-- C. スキルツリー画面 -->
+    <!-- C. スキルツリー画面（機体ルート＋技スキルツリー） -->
     <div id="screen-skills" class="card" style="display: none;">
       <div class="between">
-        <h2 style="margin: 0; font-size: 18px;">星霊術・スキルツリー（A / B / C）</h2>
+        <h2 style="margin: 0; font-size: 18px;">星霊術 ＆ エレメント技スキルツリー</h2>
         <button class="btn-dark" onclick="switchScreen('lobby')">← ロビーへ戻る</button>
       </div>
       <p class="muted">
-        残りSP: <strong id="skill-sp">0</strong> ／ スキルツリーは基礎への上乗せなので控えめ補正です。
+        残りSP: <strong id="skill-sp">0</strong> ／ 機体強化・エレメント技・複合技・回復CTを強化できます。
       </p>
 
       <div class="row" style="margin-bottom: 12px;">
@@ -401,7 +349,15 @@
         <button class="btn-dark" onclick="resetSkillsRefundSp()">SPリセット</button>
       </div>
 
-      <div id="skill-tree-grid" class="grid-3"></div>
+      <div class="sub-card">
+        <strong style="display: block; margin-bottom: 8px;">基礎ルート（A / B / C）</strong>
+        <div id="skill-tree-grid" class="grid-3"></div>
+      </div>
+
+      <div class="sub-card">
+        <strong style="display: block; margin-bottom: 8px;">エレメント技・複合技・回復CTツリー</strong>
+        <div id="tech-tree-grid" class="grid-3"></div>
+      </div>
     </div>
 
     <!-- D. 番付・名前変更画面 -->
@@ -428,42 +384,21 @@
       </div>
     </div>
 
-    <!-- E. 格納庫・編成画面 -->
+    <!-- E. 格納庫・編成画面（属性は機体固定・選択不可） -->
     <div id="screen-hangar" class="card" style="display: none;">
       <div class="between">
         <h2 style="margin: 0; font-size: 18px;">格納庫・機体編成</h2>
         <button class="btn-dark" onclick="switchScreen('lobby')">← ロビーへ戻る</button>
       </div>
       <p class="muted" style="margin-top: 6px;">
-        出撃機体・8種のエレメント・特殊能力の「あり / なし」を設定できます。
+        エレメントは<strong>機体ごとに固定</strong>です（プレイヤーは自由に選べません）。機体を選ぶとその属性と複合技が決まります。
       </p>
 
       <div class="sub-card">
-        <div class="between" style="margin-bottom: 8px;">
-          <strong>エレメント選択（全8種・相性あり）</strong>
-          <span class="badge" id="hangar-element-badge">-</span>
-        </div>
-        <div class="grid-4" id="hangar-element-buttons" style="margin-bottom: 8px;"></div>
-        <div class="muted" id="hangar-element-desc" style="margin-bottom: 4px;"></div>
-        <div class="muted" id="hangar-element-matchup"></div>
-      </div>
-
-      <div class="sub-card">
-        <div class="between" style="margin-bottom: 8px;">
-          <strong>エレメント相関図</strong>
-          <span class="badge">ばつぐん 1.5x / いまひとつ 0.75x</span>
-        </div>
-        <div id="element-chart-list"></div>
-      </div>
-
-      <div class="sub-card">
-        <div class="between" style="margin-bottom: 8px;">
+        <div class="between" style="margin-bottom: 6px;">
           <strong>特殊能力の切り替え（あり / なし）</strong>
           <span class="badge" id="hangar-ability-badge">特殊能力：あり</span>
         </div>
-        <p class="muted" style="margin: 0 0 8px;">
-          「あり」は機体固有の特殊能力を発揮。「なし」は特殊能力をオフにし、基本機動の安定性を重視します。
-        </p>
         <div class="row">
           <button id="btn-ability-on" class="btn-purple" onclick="setAbilityEnabled(true)">特殊能力：あり</button>
           <button id="btn-ability-off" class="btn-dark" onclick="setAbilityEnabled(false)">特殊能力：なし</button>
@@ -471,12 +406,20 @@
       </div>
 
       <div style="margin-top: 10px;">
-        <div class="muted" style="margin-bottom: 6px;">格納機体一覧</div>
+        <div class="muted" style="margin-bottom: 6px;">格納機体一覧（固定エレメント・技強化倍率つき）</div>
         <div id="hangar-units-list"></div>
+      </div>
+
+      <div class="sub-card" style="margin-top: 10px;">
+        <div class="between" style="margin-bottom: 8px;">
+          <strong>エレメント相関図</strong>
+          <span class="badge">ばつぐん 1.5x / いまひとつ 0.75x</span>
+        </div>
+        <div id="element-chart-list"></div>
       </div>
     </div>
 
-    <!-- F. 星屑ルーレット画面 -->
+    <!-- F. 星屑ルーレット画面（150 St） -->
     <div id="screen-roulette" class="card" style="display: none;">
       <div class="between">
         <h2 style="margin: 0; font-size: 18px;">星屑ルーレット</h2>
@@ -493,7 +436,6 @@
       </div>
 
       <div class="roulette-slot" id="roulette-display">「ルーレットを回す」を押してください</div>
-
       <div class="grid-3" id="roulette-board" style="margin-bottom: 12px;"></div>
 
       <button id="btn-spin-roulette" class="btn-gold" style="width: 100%;" onclick="spinRoulette()">
@@ -506,9 +448,9 @@
 
   <script>
     /* =========================================================
-       1. 設定・定数（v0.29：ルーレット費用150 St完全反映・前半部）
+       1. 設定・定数（v0.30：前半部）
        ========================================================= */
-    const STORAGE_KEY = 'floating_castle_fighter_save_v029';
+    const STORAGE_KEY = 'floating_castle_fighter_save_v030';
 
     const ONLINE_RANKING_CONFIG = {
       enabled: false,
@@ -520,6 +462,7 @@
       defaultPilotName: '星見の旅人',
       crystalCostSt: 100,
       rouletteCostSt: 150,
+      baseHealCooldown: 3,
       basePlayerStats: { maxHp: 150, atk: 36, def: 14 },
 
       rouletteRewards: [
@@ -549,14 +492,14 @@
       },
 
       elements: [
-        { id: 'thermal', label: '熱素', subName: 'サーマル・エレメント', desc: '攻撃 +5（熱量出力を強化）', bonus: { hp: 0, atk: 5, def: 0 } },
-        { id: 'cryogenic', label: '凍素', subName: 'クライオゼニック・エレメント', desc: 'HP +15 / 防御 +3（冷却装甲で被弾を抑制）', bonus: { hp: 15, atk: 0, def: 3 } },
-        { id: 'aerial', label: '風素', subName: 'エアリアル・エレメント', desc: '攻撃 +3 / 防御 +2（気流機動で攻防を両立）', bonus: { hp: 0, atk: 3, def: 2 } },
-        { id: 'aqueous', label: '水素', subName: 'アクウィアス・エレメント', desc: 'HP +30（流体循環で耐久力を底上げ）', bonus: { hp: 30, atk: 0, def: 0 } },
-        { id: 'metallic', label: '鋼素', subName: 'メタリック・エレメント', desc: '防御 +5（重金属分子で装甲強度アップ）', bonus: { hp: 0, atk: 0, def: 5 } },
-        { id: 'crystalline', label: '晶素', subName: 'クリスタライン・エレメント', desc: 'HP +15 / 攻撃 +3（結晶共鳴で出力と耐久を強化）', bonus: { hp: 15, atk: 3, def: 0 } },
-        { id: 'luminous', label: '光素', subName: 'ルミナス・エレメント', desc: 'HP +10 / 攻撃 +3 / 防御 +2（全ステータスを均等強化）', bonus: { hp: 10, atk: 3, def: 2 } },
-        { id: 'umbra', label: '闇素', subName: 'アンブラ・エレメント', desc: '攻撃 +8 / 防御 -2（闇の波動で火力を極限化）', bonus: { hp: 0, atk: 8, def: -2 } }
+        { id: 'thermal', label: '熱素', moveName: 'フレアブラスト' },
+        { id: 'cryogenic', label: '凍素', moveName: 'フロストランス' },
+        { id: 'aerial', label: '風素', moveName: 'ゲイルカッター' },
+        { id: 'aqueous', label: '水素', moveName: 'ハイドロパルス' },
+        { id: 'metallic', label: '鋼素', moveName: 'メタルエッジ' },
+        { id: 'crystalline', label: '晶素', moveName: 'プリズムビーム' },
+        { id: 'luminous', label: '光素', moveName: 'ルミナスレイ' },
+        { id: 'umbra', label: '闇素', moveName: 'アンブラウェーブ' }
       ],
 
       elementChart: {
@@ -570,11 +513,23 @@
         umbra: { strongAgainst: ['luminous'], weakAgainst: ['crystalline', 'umbra'] }
       },
 
+      // 複合技（2エレメントの組み合わせ）
+      comboSkills: [
+        { elements: ['aqueous', 'aerial'], name: 'テンペストストリーム', powerMult: 1.55, cooldown: 2 },
+        { elements: ['thermal', 'metallic'], name: 'メルトダウン・キャノン', powerMult: 1.65, cooldown: 2 },
+        { elements: ['crystalline', 'umbra'], name: 'エクリプス・プリズム', powerMult: 1.75, cooldown: 3 },
+        { elements: ['cryogenic', 'luminous'], name: 'オーロラ・ノヴァ', powerMult: 1.6, cooldown: 2 }
+      ],
+
+      // 機体（属性固定＋その属性技の強化倍率を持つ）
       hangarUnits: [
         {
           id: 'sky_lance',
           name: 'スカイランス Mk-I',
           role: '標準戦闘機',
+          elements: ['aqueous', 'aerial'],
+          skillBoostLabel: '水素・風素技 +15%',
+          skillBoostMult: 1.15,
           specialName: '星光連射',
           specialDesc: '【あり】攻撃 +5 ／【なし】防御 +3',
           baseBonus: { hp: 0, atk: 2, def: 1 },
@@ -585,6 +540,9 @@
           id: 'aegis_wing',
           name: 'アイギス・ウィング',
           role: '護衛装甲機',
+          elements: ['thermal', 'metallic'],
+          skillBoostLabel: '熱素・鋼素技 +20%',
+          skillBoostMult: 1.2,
           specialName: '星盾展開',
           specialDesc: '【あり】HP +30・防御 +3 ／【なし】攻撃 +4・防御 +2',
           baseBonus: { hp: 15, atk: 0, def: 3 },
@@ -595,6 +553,9 @@
           id: 'nova_striker',
           name: 'ノヴァ・ストライカー',
           role: '強襲試作機',
+          elements: ['crystalline', 'umbra'],
+          skillBoostLabel: '晶素・闇素技 +25%',
+          skillBoostMult: 1.25,
           specialName: '超新星バースト',
           specialDesc: '【あり】攻撃 +9・HP -10 ／【なし】HP +20・防御 +4',
           baseBonus: { hp: 0, atk: 5, def: 0 },
@@ -609,17 +570,10 @@
         { id: 'tank', label: '重装甲', hpMult: 1.4, atkMult: 0.8, name: '要塞シールド機' }
       ],
 
-      enemySpecialMoves: [
-        { name: '装甲貫通レーザー', pierceRate: 0.5, powerMult: 1.3 },
-        { name: 'チャージ強撃', pierceRate: 0.0, powerMult: 1.55 },
-        { name: '攪乱ジャミング', pierceRate: 0.0, powerMult: 1.05, jamTurns: 1 }
-      ],
-
+      // 基礎スキルツリー（A/B/C）
       skillTree: [
         {
-          id: 'routeA',
-          title: 'Aルート：天狼・火力',
-          accent: 'var(--accent-red)',
+          id: 'routeA', title: 'Aルート：天狼・火力', accent: 'var(--accent-red)',
           nodes: [
             { id: 'a1', name: 'A-1 星導照準', cost: 1, desc: '攻撃 +4', bonus: { hp: 0, atk: 4, def: 0 } },
             { id: 'a2', name: 'A-2 軌道予測', cost: 2, desc: '攻撃 +7', bonus: { hp: 0, atk: 7, def: 0 } },
@@ -627,9 +581,7 @@
           ]
         },
         {
-          id: 'routeB',
-          title: 'Bルート：聖盾・装甲',
-          accent: 'var(--accent-blue)',
+          id: 'routeB', title: 'Bルート：聖盾・装甲', accent: 'var(--accent-blue)',
           nodes: [
             { id: 'b1', name: 'B-1 星晶フレーム', cost: 1, desc: 'HP +15 / 防御 +2', bonus: { hp: 15, atk: 0, def: 2 } },
             { id: 'b2', name: 'B-2 アイギス障壁', cost: 2, desc: 'HP +25 / 防御 +3', bonus: { hp: 25, atk: 0, def: 3 } },
@@ -637,9 +589,7 @@
           ]
         },
         {
-          id: 'routeC',
-          title: 'Cルート：背水・火力特化',
-          accent: 'var(--accent-gold)',
+          id: 'routeC', title: 'Cルート：背水・火力特化', accent: 'var(--accent-gold)',
           nodes: [
             { id: 'c1', name: 'C-1 紅蓮の代償', cost: 1, desc: '攻撃 +8 / 防御 -3', bonus: { hp: 0, atk: 8, def: -3 } },
             { id: 'c2', name: 'C-2 限界加速', cost: 2, desc: '攻撃 +14 / 防御 -5', bonus: { hp: 0, atk: 14, def: -5 } },
@@ -647,13 +597,39 @@
           ]
         }
       ],
+
+      // エレメント技・複合技・回復CTスキルツリー
+      techSkillTree: [
+        {
+          id: 'techSingle', title: '単体エレメント技', accent: 'var(--accent-blue)',
+          nodes: [
+            { id: 'ts1', name: '技出力強化 I', cost: 1, desc: '単体技ダメージ +15%', effect: { singleMult: 0.15 } },
+            { id: 'ts2', name: '技出力強化 II', cost: 2, desc: '単体技ダメージ +25%', effect: { singleMult: 0.25 } }
+          ]
+        },
+        {
+          id: 'techCombo', title: 'エレメント複合技', accent: 'var(--accent-gold)',
+          nodes: [
+            { id: 'tc1', name: '複合共鳴 I', cost: 1, desc: '複合技ダメージ +20%', effect: { comboMult: 0.2 } },
+            { id: 'tc2', name: '複合短縮', cost: 2, desc: '複合技クールタイム -1', effect: { comboCdReduce: 1 } }
+          ]
+        },
+        {
+          id: 'techHeal', title: '回復システム', accent: 'var(--accent-green)',
+          nodes: [
+            { id: 'th1', name: '冷却加速', cost: 2, desc: '回復晶クールタイム -1', effect: { healCdReduce: 1 } },
+            { id: 'th2', name: '高純度結晶', cost: 2, desc: '回復量 +15%', effect: { healBonus: 0.15 } }
+          ]
+        }
+      ],
+
       sampleOnlineRanking: [
         { rank: 1, name: 'アストラル卿', time: '00:17.8', timeSec: 17.8, isPlayer: false },
         { rank: 2, name: '蒼穹のヴァルキリー', time: '00:24.2', timeSec: 24.2, isPlayer: false },
         { rank: 3, name: '銀翼のイカロス', time: '00:35.9', timeSec: 35.9, isPlayer: false }
       ]
     };
-/* =========================================================
+    /* =========================================================
        2. セーブデータ・ステータス計算・リバース処理・属性相性
        ========================================================= */
     let memoryFallbackSave = null;
@@ -948,15 +924,9 @@
     }
 
     function renderRouletteUI(activeIndex = -1) {
-      const cost = GAME_CONFIG.rouletteCostSt;
       document.getElementById('roulette-st').textContent = playerState.st;
       document.getElementById('roulette-crystal').textContent = playerState.crystals;
       document.getElementById('roulette-sp').textContent = playerState.sp;
-
-      const descEl = document.getElementById('roulette-cost-desc');
-      if (descEl) {
-        descEl.textContent = `1回 ${cost} St でルーレットを回し、資金・回復晶・SPを狙います。`;
-      }
 
       const board = document.getElementById('roulette-board');
       if (board) {
@@ -970,21 +940,19 @@
 
       const spinBtn = document.getElementById('btn-spin-roulette');
       if (spinBtn) {
-        spinBtn.textContent = `ルーレットを回す（${cost} St）`;
-        spinBtn.disabled = isRouletteSpinning || playerState.st < cost;
+        spinBtn.disabled = isRouletteSpinning || playerState.st < GAME_CONFIG.rouletteCostSt;
       }
     }
 
     function spinRoulette() {
       if (isRouletteSpinning) return;
-      const cost = GAME_CONFIG.rouletteCostSt;
-      if (playerState.st < cost) {
-        document.getElementById('roulette-result-msg').textContent = `資金（${cost} St）が足りません。`;
+      if (playerState.st < GAME_CONFIG.rouletteCostSt) {
+        document.getElementById('roulette-result-msg').textContent = '資金（100 St）が足りません。';
         return;
       }
 
       isRouletteSpinning = true;
-      playerState.st -= cost;
+      playerState.st -= GAME_CONFIG.rouletteCostSt;
       document.getElementById('roulette-result-msg').textContent = '抽選中…';
       renderRouletteUI(0);
 
