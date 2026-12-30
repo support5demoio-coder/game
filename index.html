@@ -203,11 +203,10 @@
           <div class="pill">リバース: <strong id="lobby-rebirth">0</strong>回</div>
         </div>
 
-        <div class="sub-card" style="margin-bottom: 8px; padding: 9px 12px;">
-          <div class="between">
-            <span style="font-size: 13px;">搭乗機: <strong id="lobby-craft-name">-</strong></span>
-            <span class="badge" id="lobby-craft-tag">-</span>
-          </div>
+        <div class="row" style="margin-bottom: 8px;">
+          <div class="pill">出撃機: <strong id="lobby-unit-name">-</strong></div>
+          <div class="pill">属性: <strong id="lobby-element-name">-</strong></div>
+          <div class="pill">特殊能力: <strong id="lobby-ability-mode">-</strong></div>
         </div>
 
         <div class="muted" id="save-status-label">セーブ状態: オートセーブ有効</div>
@@ -291,26 +290,6 @@
     </div>
 
     <!-- =========================================================
-         A-B. 格納庫画面（エレメント＆特殊能力あり/なし機体）
-         ========================================================= -->
-    <div id="screen-hangar" class="card" style="display: none;">
-      <div class="between">
-        <h2 style="margin: 0; font-size: 18px;">格納庫・機体編成</h2>
-        <button class="btn-dark" onclick="switchScreen('lobby')">← ロビーへ戻る</button>
-      </div>
-      <p class="muted" style="margin-top: 6px;">
-        搭乗する戦闘機を選択します。エレメント（火・水・風）と「特殊能力あり／なし」の特性を選べます。
-      </p>
-
-      <div class="row" style="margin-bottom: 12px;">
-        <span class="pill">現在搭乗: <strong id="hangar-active-name">-</strong></span>
-        <span class="pill">合計 攻: <strong id="hangar-stat-atk">-</strong> / 防: <strong id="hangar-stat-def">-</strong> / HP: <strong id="hangar-stat-hp">-</strong></span>
-      </div>
-
-      <div id="hangar-list"></div>
-    </div>
-
-    <!-- =========================================================
          B. 戦闘画面
          ========================================================= -->
     <div id="screen-battle" class="card" style="display: none;">
@@ -325,7 +304,7 @@
 
       <div class="sub-card" style="margin-top: 12px;">
         <div class="between">
-          <strong>自軍部隊（<span id="battle-craft-label">-</span>）</strong>
+          <strong>自軍部隊</strong>
           <span style="font-size: 13px;">HP: <strong id="player-hp">150</strong> / <strong id="player-maxhp">150</strong></span>
         </div>
         <div class="hp-bar-wrap">
@@ -402,11 +381,51 @@
         <div id="ranking-list" class="log-box"></div>
       </div>
     </div>
+
+    <!-- =========================================================
+         E. 格納庫・編成画面（エレメント＆特殊能力あり/なし機体）
+         ========================================================= -->
+    <div id="screen-hangar" class="card" style="display: none;">
+      <div class="between">
+        <h2 style="margin: 0; font-size: 18px;">格納庫・機体編成</h2>
+        <button class="btn-dark" onclick="switchScreen('lobby')">← ロビーへ戻る</button>
+      </div>
+      <p class="muted" style="margin-top: 6px;">
+        出撃機体の選択と、エレメント（属性）・特殊能力の「あり / なし」を設定できます。
+      </p>
+
+      <div class="sub-card">
+        <div class="between" style="margin-bottom: 8px;">
+          <strong>エレメント（属性）設定</strong>
+          <span class="badge" id="hangar-element-badge">無属性</span>
+        </div>
+        <div class="row" id="hangar-element-buttons"></div>
+      </div>
+
+      <div class="sub-card">
+        <div class="between" style="margin-bottom: 8px;">
+          <strong>特殊能力の切り替え（あり / なし）</strong>
+          <span class="badge" id="hangar-ability-badge">特殊能力：あり</span>
+        </div>
+        <p class="muted" style="margin: 0 0 8px;">
+          「あり」は機体固有の特殊能力を発揮。「なし」は特殊能力をオフにし、基本機動の安定性を重視します。
+        </p>
+        <div class="row">
+          <button id="btn-ability-on" class="btn-purple" onclick="setAbilityEnabled(true)">特殊能力：あり</button>
+          <button id="btn-ability-off" class="btn-dark" onclick="setAbilityEnabled(false)">特殊能力：なし</button>
+        </div>
+      </div>
+
+      <div style="margin-top: 10px;">
+        <div class="muted" style="margin-bottom: 6px;">格納機体一覧</div>
+        <div id="hangar-units-list"></div>
+      </div>
+    </div>
   </div>
 
   <script>
     /* =========================================================
-       1. 設定・定数（v0.21：オートセーブ強化＆格納庫追加）
+       1. 設定・定数（v0.21：オートセーブ強化＋格納庫追加）
        ========================================================= */
     const STORAGE_KEY = 'floating_castle_fighter_save_v021';
 
@@ -420,42 +439,6 @@
       defaultPilotName: '星見の旅人',
       crystalCostSt: 100,
       basePlayerStats: { maxHp: 150, atk: 36, def: 14 },
-
-      // 格納庫機体（エレメント＆特殊能力あり/なし）
-      crafts: [
-        {
-          id: 'craft_fire_skill',
-          name: 'イグニス・ファルコン',
-          element: '火',
-          hasSpecial: true,
-          specialLabel: '特殊能力あり：3ターンごとに追撃（攻撃力×0.4）',
-          bonus: { hp: 0, atk: 3, def: 0 }
-        },
-        {
-          id: 'craft_water_plain',
-          name: 'アクア・グレイダー',
-          element: '水',
-          hasSpecial: false,
-          specialLabel: '特殊能力なし：純粋な機体バランス型',
-          bonus: { hp: 20, atk: 1, def: 3 }
-        },
-        {
-          id: 'craft_wind_skill',
-          name: 'ゼファー・ストーカー',
-          element: '風',
-          hasSpecial: true,
-          specialLabel: '特殊能力あり：被ダメージ時に反撃（攻撃力×0.3）',
-          bonus: { hp: -10, atk: 5, def: 1 }
-        },
-        {
-          id: 'craft_plain_light',
-          name: 'アストラル・ゼロ',
-          element: '火',
-          hasSpecial: false,
-          specialLabel: '特殊能力なし：シンプル軽量機体',
-          bonus: { hp: 10, atk: 4, def: 1 }
-        }
-      ],
 
       // 攻・防レベル強化＆リバース設定
       enhance: {
@@ -474,6 +457,48 @@
         permAtkBonusPerRebirth: 4,
         permDefBonusPerRebirth: 2
       },
+
+      // エレメント定義
+      elements: [
+        { id: 'none', label: '無属性', desc: 'クセのない標準エネルギー' },
+        { id: 'fire', label: '炎属性', desc: '攻撃力 +4（火力重視）' },
+        { id: 'water', label: '水属性', desc: '最大HP +20（耐久重視）' },
+        { id: 'thunder', label: '雷属性', desc: '攻撃力 +2 / 防御 +2（バランス）' }
+      ],
+
+      // 格納庫の機体（特殊能力あり/なし対応）
+      hangarUnits: [
+        {
+          id: 'sky_lance',
+          name: 'スカイランス Mk-I',
+          role: '標準戦闘機',
+          specialName: '星光連射',
+          specialDesc: '【あり】攻撃 +5 ／【なし】防御 +3',
+          baseBonus: { hp: 0, atk: 2, def: 1 },
+          withSpecial: { hp: 0, atk: 5, def: 0 },
+          withoutSpecial: { hp: 10, atk: 0, def: 3 }
+        },
+        {
+          id: 'aegis_wing',
+          name: 'アイギス・ウィング',
+          role: '護衛装甲機',
+          specialName: '星盾展開',
+          specialDesc: '【あり】HP +30・防御 +3 ／【なし】攻撃 +4・防御 +2',
+          baseBonus: { hp: 15, atk: 0, def: 3 },
+          withSpecial: { hp: 30, atk: 0, def: 3 },
+          withoutSpecial: { hp: 0, atk: 4, def: 2 }
+        },
+        {
+          id: 'nova_striker',
+          name: 'ノヴァ・ストライカー',
+          role: '強襲試作機',
+          specialName: '超新星バースト',
+          specialDesc: '【あり】攻撃 +9・HP -10 ／【なし】HP +20・防御 +4',
+          baseBonus: { hp: 0, atk: 5, def: 0 },
+          withSpecial: { hp: -10, atk: 9, def: 0 },
+          withoutSpecial: { hp: 20, atk: 1, def: 4 }
+        }
+      ],
 
       // 敵タイプ定義（標準型 / 攻撃力特化型 / 重装甲型）
       enemyTypes: [
@@ -530,7 +555,7 @@
     };
 
     /* =========================================================
-       2. セーブデータ・機体取得・ステータス計算・リバース処理
+       2. セーブデータ・ステータス計算・リバース処理
        ========================================================= */
     let memoryFallbackSave = null;
 
@@ -542,14 +567,16 @@
         crystals: 3,
         maxReachedFloor: 1,
         selectedFloor: 1,
-        selectedCraftId: GAME_CONFIG.crafts[0].id,
         totalKills: 0,
         atkLv: 0,
         defLv: 0,
         rebirthCount: 0,
         bestTimeSec: null,
         bestTimeText: '未記録',
-        unlockedSkills: []
+        unlockedSkills: [],
+        selectedUnitId: 'sky_lance',
+        selectedElement: 'none',
+        specialAbilityEnabled: true
       };
     }
 
@@ -558,9 +585,14 @@
       const maxReached = Math.max(1, Math.min(100, Number(parsed?.maxReachedFloor) || 1));
       const rawSelected = Number(parsed?.selectedFloor) || maxReached;
       const clampedSelected = Math.max(1, Math.min(maxReached, rawSelected));
-      const validCraft = GAME_CONFIG.crafts.some((c) => c.id === parsed?.selectedCraftId)
-        ? parsed.selectedCraftId
-        : base.selectedCraftId;
+
+      const validUnit = GAME_CONFIG.hangarUnits.some((u) => u.id === parsed?.selectedUnitId)
+        ? parsed.selectedUnitId
+        : base.selectedUnitId;
+
+      const validElement = GAME_CONFIG.elements.some((el) => el.id === parsed?.selectedElement)
+        ? parsed.selectedElement
+        : base.selectedElement;
 
       return {
         ...base,
@@ -570,7 +602,6 @@
         crystals: Math.max(0, Math.floor(Number(parsed?.crystals) || 0)),
         maxReachedFloor: maxReached,
         selectedFloor: clampedSelected,
-        selectedCraftId: validCraft,
         totalKills: Math.max(0, Math.floor(Number(parsed?.totalKills) || 0)),
         atkLv: Math.max(0, Math.floor(Number(parsed?.atkLv) || 0)),
         defLv: Math.max(0, Math.floor(Number(parsed?.defLv) || 0)),
@@ -578,19 +609,13 @@
         bestTimeSec: typeof parsed?.bestTimeSec === 'number' ? parsed.bestTimeSec : null,
         bestTimeText: parsed?.bestTimeText || '未記録',
         pilotName: (parsed?.pilotName || GAME_CONFIG.defaultPilotName).trim() || GAME_CONFIG.defaultPilotName,
-        unlockedSkills: Array.isArray(parsed?.unlockedSkills) ? parsed.unlockedSkills : []
+        unlockedSkills: Array.isArray(parsed?.unlockedSkills) ? parsed.unlockedSkills : [],
+        selectedUnitId: validUnit,
+        selectedElement: validElement,
+        specialAbilityEnabled: typeof parsed?.specialAbilityEnabled === 'boolean'
+          ? parsed.specialAbilityEnabled
+          : true
       };
-    }
-
-    function getSelectedCraft() {
-      return GAME_CONFIG.crafts.find((c) => c.id === playerState.selectedCraftId) || GAME_CONFIG.crafts[0];
-    }
-
-    function selectCraft(craftId) {
-      if (!GAME_CONFIG.crafts.some((c) => c.id === craftId)) return;
-      playerState.selectedCraftId = craftId;
-      saveGameData('機体変更');
-      updateAllUI();
     }
 
     function loadSaveData() {
@@ -611,6 +636,14 @@
     let playerState = loadSaveData();
     let onlineRankingCache = [...GAME_CONFIG.sampleOnlineRanking];
 
+    function getSelectedUnit() {
+      return GAME_CONFIG.hangarUnits.find((u) => u.id === playerState.selectedUnitId) || GAME_CONFIG.hangarUnits[0];
+    }
+
+    function getSelectedElement() {
+      return GAME_CONFIG.elements.find((e) => e.id === playerState.selectedElement) || GAME_CONFIG.elements[0];
+    }
+
     function saveGameData(reasonText) {
       playerState = normalizeState(playerState);
       memoryFallbackSave = { ...playerState };
@@ -628,8 +661,8 @@
       const statusEl = document.getElementById('save-status-label');
       if (statusEl) {
         statusEl.textContent = savedOk
-          ? `セーブ状態: オートセーブ済み（${timeStr}${reasonText ? '・' + reasonText : ''}）`
-          : `セーブ状態: 一時メモリ保存中（${timeStr}）`;
+          ? `オートセーブ: 保存済み（${timeStr}${reasonText ? '・' + reasonText : ''}）`
+          : `オートセーブ: 一時メモリ保存中（${timeStr}）`;
       }
       return savedOk;
     }
@@ -705,16 +738,36 @@
     }
 
     function getComputedPlayerStats() {
-      const craft = getSelectedCraft();
-      let maxHp = GAME_CONFIG.basePlayerStats.maxHp + (craft.bonus.hp || 0);
-      let atk = GAME_CONFIG.basePlayerStats.atk + (craft.bonus.atk || 0);
-      let def = GAME_CONFIG.basePlayerStats.def + (craft.bonus.def || 0);
+      let maxHp = GAME_CONFIG.basePlayerStats.maxHp;
+      let atk = GAME_CONFIG.basePlayerStats.atk;
+      let def = GAME_CONFIG.basePlayerStats.def;
 
       atk += playerState.atkLv * GAME_CONFIG.enhance.atkPerLevel;
       def += playerState.defLv * GAME_CONFIG.enhance.defPerLevel;
 
       atk += playerState.rebirthCount * GAME_CONFIG.rebirth.permAtkBonusPerRebirth;
       def += playerState.rebirthCount * GAME_CONFIG.rebirth.permDefBonusPerRebirth;
+
+      // 格納庫：選択機体と特殊能力あり/なし
+      const unit = getSelectedUnit();
+      maxHp += unit.baseBonus.hp || 0;
+      atk += unit.baseBonus.atk || 0;
+      def += unit.baseBonus.def || 0;
+
+      const modeBonus = playerState.specialAbilityEnabled ? unit.withSpecial : unit.withoutSpecial;
+      maxHp += modeBonus.hp || 0;
+      atk += modeBonus.atk || 0;
+      def += modeBonus.def || 0;
+
+      // 格納庫：エレメント補正
+      if (playerState.selectedElement === 'fire') {
+        atk += 4;
+      } else if (playerState.selectedElement === 'water') {
+        maxHp += 20;
+      } else if (playerState.selectedElement === 'thunder') {
+        atk += 2;
+        def += 2;
+      }
 
       GAME_CONFIG.skillTree.forEach((route) => {
         route.nodes.forEach((node) => {
@@ -734,15 +787,16 @@
     }
 
     /* =========================================================
-       3. 画面切り替え・格納庫・階数選択・UI描画
+       3. 画面切り替え・階数選択・格納庫・UI描画
        ========================================================= */
     function switchScreen(screenName) {
       document.getElementById('screen-lobby').style.display = screenName === 'lobby' ? 'block' : 'none';
-      document.getElementById('screen-hangar').style.display = screenName === 'hangar' ? 'block' : 'none';
       document.getElementById('screen-battle').style.display = screenName === 'battle' ? 'block' : 'none';
       document.getElementById('screen-skills').style.display = screenName === 'skills' ? 'block' : 'none';
       document.getElementById('screen-ranking').style.display = screenName === 'ranking' ? 'block' : 'none';
+      document.getElementById('screen-hangar').style.display = screenName === 'hangar' ? 'block' : 'none';
 
+      saveGameData('画面切替');
       updateAllUI();
       if (screenName === 'ranking') {
         document.getElementById('input-pilot-name').value = playerState.pilotName;
@@ -750,39 +804,82 @@
       }
     }
 
+    function selectHangarUnit(unitId) {
+      if (!GAME_CONFIG.hangarUnits.some((u) => u.id === unitId)) return;
+      playerState.selectedUnitId = unitId;
+      saveGameData('機体変更');
+      updateAllUI();
+    }
+
+    function selectElement(elementId) {
+      if (!GAME_CONFIG.elements.some((el) => el.id === elementId)) return;
+      playerState.selectedElement = elementId;
+      saveGameData('属性変更');
+      updateAllUI();
+    }
+
+    function setAbilityEnabled(enabled) {
+      playerState.specialAbilityEnabled = Boolean(enabled);
+      saveGameData(enabled ? '特殊能力あり' : '特殊能力なし');
+      updateAllUI();
+    }
+
     function renderHangarUI() {
-      const listEl = document.getElementById('hangar-list');
-      if (!listEl) return;
+      const unit = getSelectedUnit();
+      const element = getSelectedElement();
 
-      const activeCraft = getSelectedCraft();
-      const stats = getComputedPlayerStats();
+      const elBadge = document.getElementById('hangar-element-badge');
+      if (elBadge) elBadge.textContent = element.label;
 
-      document.getElementById('hangar-active-name').textContent = `${activeCraft.name}（${activeCraft.element}）`;
-      document.getElementById('hangar-stat-atk').textContent = stats.atk;
-      document.getElementById('hangar-stat-def').textContent = stats.def;
-      document.getElementById('hangar-stat-hp').textContent = stats.maxHp;
+      const abBadge = document.getElementById('hangar-ability-badge');
+      if (abBadge) {
+        abBadge.textContent = playerState.specialAbilityEnabled ? '特殊能力：あり' : '特殊能力：なし';
+      }
 
-      listEl.innerHTML = GAME_CONFIG.crafts
-        .map((c) => {
-          const isSelected = c.id === activeCraft.id;
-          const specialBadge = c.hasSpecial ? '特殊能力あり' : '特殊能力なし';
-          return `
-            <div class="sub-card" style="${isSelected ? 'border-color: var(--accent-green);' : ''}">
-              <div class="between" style="margin-bottom: 6px;">
-                <div class="row">
-                  <strong>${c.name}</strong>
-                  <span class="badge">${c.element}属性</span>
-                  <span class="badge" style="background: rgba(56, 189, 248, 0.14); border-color: rgba(56, 189, 248, 0.55); color: #7dd3fc;">${specialBadge}</span>
+      const btnOn = document.getElementById('btn-ability-on');
+      const btnOff = document.getElementById('btn-ability-off');
+      if (btnOn && btnOff) {
+        btnOn.style.outline = playerState.specialAbilityEnabled ? '2px solid #fff' : 'none';
+        btnOff.style.outline = !playerState.specialAbilityEnabled ? '2px solid #fff' : 'none';
+      }
+
+      const elWrap = document.getElementById('hangar-element-buttons');
+      if (elWrap) {
+        elWrap.innerHTML = GAME_CONFIG.elements
+          .map((el) => {
+            const active = playerState.selectedElement === el.id;
+            const cls = active ? 'btn-blue' : 'btn-dark';
+            return `<button class="${cls}" onclick="selectElement('${el.id}')">${el.label}</button>`;
+          })
+          .join('');
+      }
+
+      const listEl = document.getElementById('hangar-units-list');
+      if (listEl) {
+        listEl.innerHTML = GAME_CONFIG.hangarUnits
+          .map((u) => {
+            const isSelected = u.id === unit.id;
+            const modeLabel = playerState.specialAbilityEnabled
+              ? `特殊能力あり（${u.specialName}）`
+              : '特殊能力なし';
+            return `
+              <div class="sub-card" style="${isSelected ? 'border-color: var(--accent-blue);' : ''}">
+                <div class="between" style="margin-bottom: 4px;">
+                  <div class="row">
+                    <strong>${u.name}</strong>
+                    <span class="badge">${u.role}</span>
+                  </div>
+                  ${isSelected ? '<span class="badge" style="color:#4ade80;border-color:#22c55e;">出撃中</span>' : ''}
                 </div>
-                ${isSelected
-                  ? `<button disabled style="background:#15803d;">搭乗中</button>`
-                  : `<button class="btn-blue" onclick="selectCraft('${c.id}')">この機体に搭乗</button>`}
+                <div class="muted" style="margin-bottom: 8px;">${u.specialDesc}</div>
+                <button class="${isSelected ? 'btn-green' : 'btn-blue'}" onclick="selectHangarUnit('${u.id}')">
+                  ${isSelected ? `選択中（${modeLabel}）` : 'この機体に乗る'}
+                </button>
               </div>
-              <div class="muted">${c.specialLabel}</div>
-            </div>
-          `;
-        })
-        .join('');
+            `;
+          })
+          .join('');
+      }
     }
 
     function renderFloorSelect() {
@@ -829,9 +926,10 @@
 
     function updateAllUI() {
       const stats = getComputedPlayerStats();
-      const craft = getSelectedCraft();
       const maxLv = getCurrentMaxLevel();
       const req = getRebirthRequirements();
+      const unit = getSelectedUnit();
+      const element = getSelectedElement();
 
       document.getElementById('lobby-pilot-badge').textContent = playerState.pilotName;
       document.getElementById('lobby-tower').textContent = playerState.maxReachedFloor;
@@ -841,8 +939,9 @@
       document.getElementById('lobby-kills').textContent = playerState.totalKills;
       document.getElementById('lobby-rebirth').textContent = playerState.rebirthCount;
 
-      document.getElementById('lobby-craft-name').textContent = `${craft.name}（${craft.element}）`;
-      document.getElementById('lobby-craft-tag').textContent = craft.hasSpecial ? '特殊能力あり' : '特殊能力なし';
+      document.getElementById('lobby-unit-name').textContent = unit.name;
+      document.getElementById('lobby-element-name').textContent = element.label;
+      document.getElementById('lobby-ability-mode').textContent = playerState.specialAbilityEnabled ? 'あり' : 'なし';
 
       document.getElementById('next-floor-label').textContent = Math.min(100, playerState.maxReachedFloor);
       renderFloorSelect();
@@ -920,7 +1019,6 @@
       playerMaxHp: 150,
       playerAtk: 36,
       playerDef: 14,
-      craft: null,
       enemies: [],
       rewardSt: 0,
       rewardSp: 0
@@ -942,17 +1040,6 @@
       return (bandIndex + 1) * 1000;
     }
 
-    function getElementMultiplier(attackerElem, defenderElem) {
-      if (!attackerElem || !defenderElem) return 1.0;
-      if (attackerElem === '火' && defenderElem === '風') return 1.2;
-      if (attackerElem === '風' && defenderElem === '水') return 1.2;
-      if (attackerElem === '水' && defenderElem === '火') return 1.2;
-      if (defenderElem === '火' && attackerElem === '風') return 0.85;
-      if (defenderElem === '風' && attackerElem === '水') return 0.85;
-      if (defenderElem === '水' && attackerElem === '火') return 0.85;
-      return 1.0;
-    }
-
     function createEnemiesForFloor(floor) {
       const count = getEnemyCountForFloor(floor);
 
@@ -965,7 +1052,6 @@
             name: `第1層 迎撃機体 #${i + 1}`,
             typeId: 'normal',
             typeLabel: '第1層',
-            element: '風',
             isBoss: false,
             hp: 150,
             maxHp: 150,
@@ -981,7 +1067,6 @@
       const bandIndex = Math.floor((floor - 1) / 10);
       const avgHp = getBandAverageHp(floor);
       const targetTotalHp = avgHp * count;
-      const elements = ['火', '水', '風'];
 
       const list = [];
       for (let i = 0; i < count; i++) {
@@ -998,7 +1083,6 @@
           name: isLeaderBoss ? typeDef.name : `${typeDef.name} #${i + 1}`,
           typeId: typeDef.id,
           typeLabel: typeDef.label,
-          element: elements[(floor + i) % elements.length],
           isBoss: isLeaderBoss,
           hp: Math.round(rawHp),
           maxHp: Math.round(rawHp),
@@ -1042,7 +1126,6 @@
       }
 
       const stats = getComputedPlayerStats();
-      const craft = getSelectedCraft();
 
       battleState.floor = floor;
       battleState.isBossFloor = floor === 1 ? false : isBossFloor(floor);
@@ -1054,7 +1137,6 @@
       battleState.jammedTurns = 0;
       battleState.startTimeMs = performance.now();
 
-      battleState.craft = craft;
       battleState.playerMaxHp = stats.maxHp;
       battleState.playerHp = stats.maxHp;
       battleState.playerAtk = stats.atk;
@@ -1066,7 +1148,6 @@
 
       switchScreen('battle');
 
-      document.getElementById('battle-craft-label').textContent = `${craft.name}（${craft.element}・${craft.hasSpecial ? '特殊あり' : '特殊なし'}）`;
       document.getElementById('battle-floor-label').textContent = floor;
       document.getElementById('battle-boss-badge').style.display = battleState.isBossFloor ? 'inline-block' : 'none';
       document.getElementById('battle-status').textContent = '交戦中';
@@ -1086,7 +1167,7 @@
       document.getElementById('battle-rule-label').textContent = rules.join(' ／ ');
 
       renderBattleUI();
-      appendLog(`第${floor}層 突入！搭乗機:${craft.name}（${craft.element}） 敵 ${battleState.enemies.length} 機が出現！（攻:${battleState.playerAtk} / 防:${battleState.playerDef}）`);
+      appendLog(`第${floor}層 突入！敵 ${battleState.enemies.length} 機が出現！（攻:${battleState.playerAtk} / 防:${battleState.playerDef}）`);
     }
 
     function renderBattleUI() {
@@ -1118,7 +1199,6 @@
                 <div class="row">
                   <strong>${e.isBoss ? '★ ' : ''}${e.name}</strong>
                   <span class="${badgeClass}" style="font-size: 11px; padding: 1px 7px;">${e.typeLabel}</span>
-                  <span class="badge" style="font-size: 11px; padding: 1px 7px;">${e.element}</span>
                 </div>
                 <span style="font-size: 13px; color: ${e.hp > 0 ? 'var(--text-main)' : 'var(--text-muted)'};">${status}</span>
               </div>
@@ -1156,26 +1236,12 @@
         const atkMult = battleState.jammedTurns > 0 ? 0.75 : 1.0;
         if (battleState.jammedTurns > 0) battleState.jammedTurns -= 1;
 
-        const elemMult = getElementMultiplier(battleState.craft?.element, target.element);
-        const dmg = Math.max(1, Math.round(battleState.playerAtk * atkMult * elemMult));
+        const dmg = Math.max(1, Math.round(battleState.playerAtk * atkMult));
         target.hp = Math.max(0, target.hp - dmg);
-        appendLog(`${target.name} に ${dmg} のダメージ！${elemMult > 1 ? '（弱点）' : elemMult < 1 ? '（耐性）' : ''}${atkMult < 1 ? '（攪乱中）' : ''}`);
+        appendLog(`${target.name} に ${dmg} のダメージ！${atkMult < 1 ? '（攪乱中）' : ''}`);
         if (target.hp <= 0) {
           playerState.totalKills += 1;
           appendLog(`${target.name} を撃破！`);
-          saveGameData('撃破記録');
-        }
-
-        // 特殊能力あり（火属性機体）：3ターンごとに追撃
-        if (target.hp > 0 && battleState.craft?.hasSpecial && battleState.craft.element === '火' && (battleState.turnCount % 3 === 0)) {
-          const subDmg = Math.max(1, Math.round(battleState.playerAtk * 0.4));
-          target.hp = Math.max(0, target.hp - subDmg);
-          appendLog(`【特殊能力】イグニス追撃！さらに ${subDmg} のダメージ！`);
-          if (target.hp <= 0) {
-            playerState.totalKills += 1;
-            appendLog(`${target.name} を撃破！`);
-            saveGameData('撃破記録');
-          }
         }
       }
 
@@ -1214,27 +1280,7 @@
         battleState.playerHp = Math.max(0, battleState.playerHp - dmg);
       }
 
-      // 特殊能力あり（風属性機体）：被弾時に反撃
-      if (battleState.playerHp > 0 && battleState.craft?.hasSpecial && battleState.craft.element === '風') {
-        const counterTarget = battleState.enemies.find((e) => e.hp > 0);
-        if (counterTarget) {
-          const counterDmg = Math.max(1, Math.round(battleState.playerAtk * 0.3));
-          counterTarget.hp = Math.max(0, counterTarget.hp - counterDmg);
-          appendLog(`【特殊能力】ゼファー反撃！${counterTarget.name} に ${counterDmg} のダメージ！`);
-          if (counterTarget.hp <= 0) {
-            playerState.totalKills += 1;
-            appendLog(`${counterTarget.name} を撃破！`);
-            saveGameData('反撃撃破');
-          }
-        }
-      }
-
       renderBattleUI();
-
-      if (battleState.enemies.every((e) => e.hp <= 0)) {
-        handleAllEnemiesDefeated();
-        return;
-      }
 
       if (battleState.playerHp <= 0) {
         battleState.active = false;
@@ -1422,7 +1468,7 @@
       ];
       combined.sort((a, b) => {
         const aHas = typeof a.timeSec === 'number' && a.timeSec > 0;
-        const bHas = typeof b.timeSec === 'number' && a.timeSec > 0;
+        const bHas = typeof b.timeSec === 'number' && b.timeSec > 0;
         if (aHas && bHas) return a.timeSec - b.timeSec;
         if (aHas) return -1;
         if (bHas) return 1;
@@ -1432,6 +1478,10 @@
         .map((e, i) => `${i + 1}位: ${e.name}${e.isPlayer ? ' [あなた]' : ''}（${e.time}）`)
         .join('\n');
     }
+
+    setInterval(() => {
+      saveGameData('定期オートセーブ');
+    }, 5000);
 
     window.addEventListener('pagehide', () => saveGameData('離脱時保存'));
     document.addEventListener('visibilitychange', () => {
