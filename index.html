@@ -3,14 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>浮遊城 戦闘機（開発版v0.3）</title>
+  <title>浮遊城 戦闘機</title>
   <style>
     /* =========================================================
-       0. スタイル設定（テーマカラー・レイアウト・ボタン）
+       0. スタイル設定（全体レイアウト・カード・ボタン・バー）
        ========================================================= */
     :root {
       --bg-dark: #070b14;
-      --panel-bg: rgba(19, 27, 46, 0.92);
+      --panel-bg: rgba(19, 27, 46, 0.94);
       --panel-border: #2c3e66;
       --text-main: #e2e8f0;
       --text-muted: #94a3b8;
@@ -47,11 +47,27 @@
       margin-bottom: 14px;
     }
 
+    .sub-card {
+      background: #0b1120;
+      border: 1px solid var(--panel-border);
+      border-radius: 10px;
+      padding: 12px;
+      margin-bottom: 10px;
+    }
+
     .row {
       display: flex;
       flex-wrap: wrap;
       gap: 8px;
       align-items: center;
+    }
+
+    .between {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      justify-content: space-between;
     }
 
     .grid-2 {
@@ -67,6 +83,7 @@
     }
 
     @media (max-width: 640px) {
+      .grid-2,
       .grid-3 {
         grid-template-columns: 1fr;
       }
@@ -77,9 +94,19 @@
       padding: 2px 10px;
       border-radius: 999px;
       font-size: 12px;
+      font-weight: 600;
       background: rgba(56, 189, 248, 0.15);
       border: 1px solid var(--accent-blue);
       color: var(--accent-blue);
+    }
+
+    .stat-pill {
+      display: inline-block;
+      background: rgba(148, 163, 184, 0.12);
+      border: 1px solid #334155;
+      border-radius: 8px;
+      padding: 5px 10px;
+      font-size: 12px;
     }
 
     button {
@@ -145,49 +172,25 @@
       background: linear-gradient(90deg, #ef4444, #f59e0b);
     }
 
-    .enemy-item, .skill-node, .route-col {
-      background: #0b1120;
-      border: 1px solid var(--panel-border);
-      border-radius: 10px;
-      padding: 12px;
-    }
-
-    .enemy-item {
-      margin-bottom: 8px;
-    }
-
-    .skill-node {
-      margin-bottom: 10px;
-    }
-
     .skill-node.unlocked {
       border-color: var(--accent-green);
     }
 
-    .skill-desc {
-      font-size: 12px;
+    .muted-note {
       color: var(--text-muted);
-      margin: 4px 0 8px;
-    }
-
-    .stat-pill {
-      display: inline-block;
-      background: rgba(148, 163, 184, 0.12);
-      border: 1px solid #334155;
-      border-radius: 6px;
-      padding: 4px 8px;
-      font-size: 12px;
+      font-size: 13px;
+      margin: 6px 0 12px;
     }
   </style>
 </head>
 <body>
   <div class="container">
     <!-- =========================================================
-         A. 共通ヘッダー・画面切り替えナビゲーション
+         A. 共通ヘッダー・ナビゲーション
          ========================================================= -->
     <div class="card">
-      <div class="row" style="justify-content: space-between;">
-        <div>
+      <div class="between">
+        <div class="row">
           <strong>浮遊城 戦闘機</strong>
           <span class="badge" id="hdr-pilot">星見の旅人</span>
         </div>
@@ -197,12 +200,13 @@
           <span>SP: <strong id="hdr-sp">0</strong></span>
         </div>
       </div>
+
       <div class="row" style="margin-top: 12px;">
         <button class="btn-blue" onclick="switchScreen('lobby')">ロビー</button>
-        <button class="btn-green" onclick="startBattle()">出撃（戦闘開始）</button>
-        <button class="btn-purple" onclick="switchScreen('skills')">スキルツリー（A/B/C）</button>
+        <button class="btn-green" onclick="startBattle()">出撃</button>
+        <button class="btn-purple" onclick="switchScreen('skills')">スキルツリー</button>
         <button class="btn-gold" onclick="switchScreen('ranking')">オンライン番付</button>
-        <button onclick="resetSaveData()">セーブ初期化</button>
+        <button onclick="resetSaveData()">初期化</button>
       </div>
     </div>
 
@@ -210,49 +214,57 @@
          B. ロビー画面
          ========================================================= -->
     <div id="screen-lobby" class="card">
-      <h2>天空港アストラル（ロビー）</h2>
-      <p style="color: var(--text-muted); font-size: 14px;">
-        敵機体は以前よりしっかり強くしてあるよ。SPを使ってスキルツリー（A/B/Cルート）を鍛えながら出撃しよう！<br />
-        戦闘が終わると自動でここへ戻るよ。
+      <div class="between">
+        <h2 style="margin: 0;">天空港アストラル</h2>
+        <span class="badge">戦闘終了後に自動帰還</span>
+      </div>
+      <p class="muted-note">
+        敵は基本3機で出現し、50回目以降から少しずつ増加するよ。戦闘が終わるとロビーへ戻る仕組みになっているよ。
       </p>
+
       <div class="row" style="margin-bottom: 12px;">
         <span class="stat-pill" id="lobby-stat-hp">最大HP: -</span>
         <span class="stat-pill" id="lobby-stat-atk">攻撃力: -</span>
         <span class="stat-pill" id="lobby-stat-def">防御力: -</span>
+        <span class="stat-pill" id="lobby-best-time">最速タイム: 未記録</span>
       </div>
+
       <div class="row">
         <button class="btn-green" onclick="startBattle()">出撃する</button>
-        <button class="btn-purple" onclick="switchScreen('skills')">スキルツリーを開く</button>
-        <button class="btn-gold" onclick="switchScreen('ranking')">番付・名前変更</button>
+        <button class="btn-purple" onclick="switchScreen('skills')">A/B/Cスキルツリー</button>
+        <button class="btn-gold" onclick="switchScreen('ranking')">名前変更・番付</button>
       </div>
     </div>
 
     <!-- =========================================================
-         C. 戦闘画面（強化された敵・3機基本＆50回目増数・終了後帰還）
+         C. 戦闘画面
          ========================================================= -->
     <div id="screen-battle" class="card" style="display: none;">
-      <div class="row" style="justify-content: space-between;">
+      <div class="between">
         <h2 style="margin: 0;">交戦エリア（第<span id="battle-count-label">1</span>戦）</h2>
         <span class="badge" id="battle-status">待機中</span>
       </div>
 
-      <div style="margin-top: 12px;">
-        <div>自軍HP: <strong id="player-hp">120</strong> / <strong id="player-maxhp">120</strong></div>
+      <div class="sub-card" style="margin-top: 12px;">
+        <div class="between">
+          <strong>自軍部隊</strong>
+          <span style="font-size: 13px;">HP: <strong id="player-hp">140</strong> / <strong id="player-maxhp">140</strong></span>
+        </div>
         <div class="hp-bar-wrap">
           <div class="hp-bar" id="player-hp-bar" style="width: 100%;"></div>
         </div>
       </div>
 
-      <div style="margin-top: 14px;">
+      <div style="margin-top: 12px;">
         <div style="font-size: 13px; color: var(--text-muted); margin-bottom: 6px;">
-          出現敵機体（残り <strong id="enemy-alive-count">0</strong> / <strong id="enemy-total-count">0</strong> 機）
+          敵機体（残り <strong id="enemy-alive-count">0</strong> / <strong id="enemy-total-count">0</strong> 機）
         </div>
         <div id="enemy-list"></div>
       </div>
 
-      <div class="grid-2" style="margin-top: 14px;">
+      <div class="grid-2" style="margin-top: 12px;">
         <button id="btn-attack" class="btn-red" onclick="onAttackButton()">攻撃する</button>
-        <button id="btn-retreat" class="btn-blue" onclick="finishBattleAndReturnLobby('撤退したためロビーへ帰還します。')">撤退してロビーへ</button>
+        <button id="btn-retreat" class="btn-blue" onclick="finishBattleAndReturnLobby('撤退してロビーへ戻ります。')">撤退してロビーへ</button>
       </div>
 
       <div style="margin-top: 14px;">
@@ -262,47 +274,47 @@
     </div>
 
     <!-- =========================================================
-         D. スキルツリー画面（Aルート／Bルート／Cルート）
+         D. スキルツリー画面（A / B / C ルート）
          ========================================================= -->
     <div id="screen-skills" class="card" style="display: none;">
-      <div class="row" style="justify-content: space-between;">
-        <h2 style="margin: 0;">部隊強化スキルツリー</h2>
-        <span class="badge">所持SP: <strong id="skill-sp">0</strong></span>
+      <div class="between">
+        <h2 style="margin: 0;">スキルツリー（A / B / C ルート）</h2>
+        <span class="badge">残りSP: <strong id="skill-sp">0</strong></span>
       </div>
-      <p style="color: var(--text-muted); font-size: 13px;">
-        上から順に前提スキルを習得していくツリーだよ。<strong>Cルート</strong>は防御を削って火力を大きく引き上げるハイリスク・ハイリターン枠！
+      <p class="muted-note">
+        Cルートは防御力を下げて火力を大きく伸ばすハイリスク・ハイリターン枠だよ。
       </p>
 
       <div class="row" style="margin-bottom: 12px;">
         <span class="stat-pill" id="skill-stat-hp">最大HP: -</span>
         <span class="stat-pill" id="skill-stat-atk">攻撃力: -</span>
         <span class="stat-pill" id="skill-stat-def">防御力: -</span>
-        <button onclick="resetSkillsRefundSp()">スキルリセット（SP返還）</button>
+        <button onclick="resetSkillsRefundSp()">SPリセット</button>
       </div>
 
       <div id="skill-tree-grid" class="grid-3"></div>
     </div>
 
     <!-- =========================================================
-         E. オンラインランキング・パイロット名変更画面
+         E. オンラインランキング・名前変更画面
          ========================================================= -->
     <div id="screen-ranking" class="card" style="display: none;">
-      <h2>オンラインクリアタイム番付＆名前設定</h2>
-      <p style="color: var(--text-muted); font-size: 13px;">
-        プレイヤー同士でタイムを競うオンライン番付用の枠だよ。あとから通信先をつなげるだけでそのまま使えるようにしているよ。
+      <div class="between">
+        <h2 style="margin: 0;">オンライン番付＆名前変更</h2>
+        <span class="badge" id="online-status-badge">ローカル仮同期モード</span>
+      </div>
+      <p class="muted-note">
+        プレイヤー同士のクリアタイム番付用画面だよ。通信APIをつなぐだけでそのままオンライン同期できるようにしてあるよ。
       </p>
+
       <div class="row">
-        <input type="text" id="input-pilot-name" maxlength="16" placeholder="パイロット名を入力（最大16文字）" />
+        <input type="text" id="input-pilot-name" maxlength="16" placeholder="新しいパイロット名（最大16文字）" />
         <button class="btn-green" onclick="savePilotName()">名前を保存</button>
-        <button class="btn-blue" onclick="refreshOnlineRanking()">番付を更新</button>
+        <button class="btn-blue" onclick="refreshOnlineRanking()">番付更新</button>
       </div>
       <div id="name-save-msg" style="margin-top: 8px; font-size: 13px; color: var(--accent-green);"></div>
 
-      <div style="margin-top: 16px;">
-        <div class="row" style="justify-content: space-between; margin-bottom: 8px;">
-          <h3 style="margin: 0;">クリアタイムランキング</h3>
-          <span class="badge" id="online-status-badge">ローカル仮同期モード</span>
-        </div>
+      <div style="margin-top: 14px;">
         <div id="ranking-list" class="log-box"></div>
       </div>
     </div>
@@ -310,10 +322,9 @@
 
   <script>
     /* =========================================================
-       1. 設定・定数（機体・弾丸・敵強化ルール・スキルツリー・イベント用データ）
-       ※ここを書き足すだけでスキルノードやイベントを追加しやすくしているよ
+       1. 設定・定数（機体6〜7種・弾丸6〜7種・敵強化・スキル・イベント追加用）
        ========================================================= */
-    const STORAGE_KEY = 'floating_castle_fighter_save_v03';
+    const STORAGE_KEY = 'floating_castle_fighter_save_v04';
 
     const ONLINE_RANKING_CONFIG = {
       enabled: false,
@@ -328,112 +339,55 @@
         atk: 40,
         def: 20
       },
-      // 敵機体数ルール（基本3機／50回目から少しずつ増加）
       enemyCountRule: {
         baseCount: 3,
         increaseStartBattle: 50,
         stepBattles: 10,
         maxEnemies: 8
       },
-      // 敵の強さスケール（以前よりしっかり強めに設定）
       enemyPowerRule: {
         baseHp: 140,
         hpPerBattle: 18,
         baseAtk: 24,
         atkPerBattle: 2.5,
-        post50MultiplierStep: 0.04 // 50回目以降、10戦ごとに4%ずつ追加強化
+        post50MultiplierStep: 0.04
       },
-      // 大きなスキルツリー定義（A: 攻撃系 / B: 装甲・耐久系 / C: 防御ダウン＋火力アップ系）
       skillTree: [
         {
           id: 'routeA',
-          title: 'Aルート：天狼・火力特化',
+          title: 'Aルート：天狼・火力',
           accent: 'var(--accent-red)',
           nodes: [
-            {
-              id: 'a1',
-              name: 'A-1 星導照準',
-              cost: 1,
-              desc: '攻撃力 +15',
-              bonus: { hp: 0, atk: 15, def: 0 }
-            },
-            {
-              id: 'a2',
-              name: 'A-2 軌道予測アーク',
-              cost: 2,
-              desc: '攻撃力 +30',
-              bonus: { hp: 0, atk: 30, def: 0 }
-            },
-            {
-              id: 'a3',
-              name: 'A-3 オリオン重砲',
-              cost: 3,
-              desc: '攻撃力 +55 / 最大HP +20',
-              bonus: { hp: 20, atk: 55, def: 0 }
-            }
+            { id: 'a1', name: 'A-1 星導照準', cost: 1, desc: '攻撃力 +15', bonus: { hp: 0, atk: 15, def: 0 } },
+            { id: 'a2', name: 'A-2 軌道予測', cost: 2, desc: '攻撃力 +30', bonus: { hp: 0, atk: 30, def: 0 } },
+            { id: 'a3', name: 'A-3 オリオン重砲', cost: 3, desc: '攻撃力 +55 / HP +20', bonus: { hp: 20, atk: 55, def: 0 } }
           ]
         },
         {
           id: 'routeB',
-          title: 'Bルート：聖盾・重装甲',
+          title: 'Bルート：聖盾・装甲',
           accent: 'var(--accent-blue)',
           nodes: [
-            {
-              id: 'b1',
-              name: 'B-1 星晶フレーム',
-              cost: 1,
-              desc: '最大HP +40 / 防御力 +6',
-              bonus: { hp: 40, atk: 0, def: 6 }
-            },
-            {
-              id: 'b2',
-              name: 'B-2 アイギス障壁',
-              cost: 2,
-              desc: '最大HP +80 / 防御力 +12',
-              bonus: { hp: 80, atk: 0, def: 12 }
-            },
-            {
-              id: 'b3',
-              name: 'B-3 恒星要塞装甲',
-              cost: 3,
-              desc: '最大HP +140 / 防御力 +20',
-              bonus: { hp: 140, atk: 0, def: 20 }
-            }
+            { id: 'b1', name: 'B-1 星晶フレーム', cost: 1, desc: 'HP +40 / 防御 +6', bonus: { hp: 40, atk: 0, def: 6 } },
+            { id: 'b2', name: 'B-2 アイギス障壁', cost: 2, desc: 'HP +80 / 防御 +12', bonus: { hp: 80, atk: 0, def: 12 } },
+            { id: 'b3', name: 'B-3 恒星要塞装甲', cost: 3, desc: 'HP +140 / 防御 +20', bonus: { hp: 140, atk: 0, def: 20 } }
           ]
         },
         {
           id: 'routeC',
-          title: 'Cルート：狂戦士の背水',
+          title: 'Cルート：背水・火力特化',
           accent: 'var(--accent-gold)',
           nodes: [
-            {
-              id: 'c1',
-              name: 'C-1 紅蓮の代償',
-              cost: 1,
-              desc: '攻撃力 +28 / 防御力 -6',
-              bonus: { hp: 0, atk: 28, def: -6 }
-            },
-            {
-              id: 'c2',
-              name: 'C-2 限界オーバークロック',
-              cost: 2,
-              desc: '攻撃力 +55 / 防御力 -12',
-              bonus: { hp: 0, atk: 55, def: -12 }
-            },
-            {
-              id: 'c3',
-              name: 'C-3 玻璃の超新星',
-              cost: 3,
-              desc: '攻撃力 +95 / 防御力 -18',
-              bonus: { hp: 0, atk: 95, def: -18 }
-            }
+            { id: 'c1', name: 'C-1 紅蓮の代償', cost: 1, desc: '攻撃 +28 / 防御 -6', bonus: { hp: 0, atk: 28, def: -6 } },
+            { id: 'c2', name: 'C-2 限界加速', cost: 2, desc: '攻撃 +55 / 防御 -12', bonus: { hp: 0, atk: 55, def: -12 } },
+            { id: 'c3', name: 'C-3 玻璃の超新星', cost: 3, desc: '攻撃 +95 / 防御 -18', bonus: { hp: 0, atk: 95, def: -18 } }
           ]
         }
       ],
       sampleOnlineRanking: [
-        { rank: 1, name: 'アストラル卿', time: '00:17.8', isPlayer: false },
-        { rank: 2, name: '蒼穹のヴァルキリー', time: '00:24.2', isPlayer: false },
-        { rank: 3, name: '銀翼のイカロス', time: '00:35.9', isPlayer: false }
+        { rank: 1, name: 'アストラル卿', time: '00:17.8', timeSec: 17.8, isPlayer: false },
+        { rank: 2, name: '蒼穹のヴァルキリー', time: '00:24.2', timeSec: 24.2, isPlayer: false },
+        { rank: 3, name: '銀翼のイカロス', time: '00:35.9', timeSec: 35.9, isPlayer: false }
       ]
     };
 
@@ -448,7 +402,7 @@
         battleCount: 0,
         bestTimeSec: null,
         bestTimeText: '未記録',
-        unlockedSkills: [] // 習得済みスキルIDの配列
+        unlockedSkills: []
       };
     }
 
@@ -486,7 +440,6 @@
       appendLog('セーブデータを初期状態に戻したよ。');
     }
 
-    // 基礎ステ＋習得済みスキル（A/B/Cルート）から最終ステータスを計算
     function getComputedPlayerStats() {
       let maxHp = GAME_CONFIG.basePlayerStats.maxHp;
       let atk = GAME_CONFIG.basePlayerStats.atk;
@@ -505,7 +458,7 @@
       return {
         maxHp: Math.max(50, maxHp),
         atk: Math.max(10, atk),
-        def: Math.max(0, def) // Cルートで防御が下がっても最低0まで下がる
+        def: Math.max(0, def)
       };
     }
 
@@ -536,6 +489,7 @@
       document.getElementById('lobby-stat-hp').textContent = `最大HP: ${stats.maxHp}`;
       document.getElementById('lobby-stat-atk').textContent = `攻撃力: ${stats.atk}`;
       document.getElementById('lobby-stat-def').textContent = `防御力: ${stats.def}`;
+      document.getElementById('lobby-best-time').textContent = `最速タイム: ${playerState.bestTimeText}`;
 
       document.getElementById('skill-sp').textContent = playerState.sp;
       document.getElementById('skill-stat-hp').textContent = `最大HP: ${stats.maxHp}`;
@@ -554,7 +508,7 @@
     }
 
     /* =========================================================
-       4. 戦闘システム（強化された敵・3機基本＆50回目増数・報酬1回ガード）
+       4. 戦闘システム（3機基本／50回目以降増数／報酬1回ガード／ロビー帰還）
        ========================================================= */
     const battleState = {
       active: false,
@@ -575,9 +529,7 @@
 
     function calculateEnemyCount(battleNumber) {
       const { baseCount, increaseStartBattle, stepBattles, maxEnemies } = GAME_CONFIG.enemyCountRule;
-      if (battleNumber < increaseStartBattle) {
-        return baseCount;
-      }
+      if (battleNumber < increaseStartBattle) return baseCount;
       const extra = Math.floor((battleNumber - increaseStartBattle) / stepBattles) + 1;
       return Math.min(maxEnemies, baseCount + extra);
     }
@@ -585,17 +537,13 @@
     function createEnemiesForBattle(battleNumber) {
       const count = calculateEnemyCount(battleNumber);
       const { baseHp, hpPerBattle, baseAtk, atkPerBattle, post50MultiplierStep } = GAME_CONFIG.enemyPowerRule;
-
       const post50Steps = battleNumber >= 50 ? Math.floor((battleNumber - 50) / 10) + 1 : 0;
       const scaleMult = 1 + post50Steps * post50MultiplierStep;
 
       const list = [];
       for (let i = 0; i < count; i++) {
-        const rawHp = (baseHp + battleNumber * hpPerBattle + i * 25) * scaleMult;
-        const rawAtk = (baseAtk + battleNumber * atkPerBattle + i * 3) * scaleMult;
-        const hp = Math.round(rawHp);
-        const atk = Math.round(rawAtk);
-
+        const hp = Math.round((baseHp + battleNumber * hpPerBattle + i * 25) * scaleMult);
+        const atk = Math.round((baseAtk + battleNumber * atkPerBattle + i * 3) * scaleMult);
         list.push({
           id: i + 1,
           name: `重装迎撃機 #${i + 1}`,
@@ -646,7 +594,7 @@
 
       renderBattleUI();
       appendLog(
-        `第${battleState.battleNumber}戦 開始！強敵 ${battleState.enemies.length} 機が出現！（自軍 攻:${battleState.playerAtk} / 防:${battleState.playerDef}）`
+        `第${battleState.battleNumber}戦 開始！敵機体 ${battleState.enemies.length} 機が出現！（攻:${battleState.playerAtk} / 防:${battleState.playerDef}）`
       );
     }
 
@@ -666,8 +614,8 @@
           const pct = Math.max(0, (enemy.hp / enemy.maxHp) * 100);
           const statusText = enemy.hp > 0 ? `HP: ${enemy.hp} / ${enemy.maxHp}（攻:${enemy.atk}）` : '撃破済み';
           return `
-            <div class="enemy-item">
-              <div class="row" style="justify-content: space-between;">
+            <div class="sub-card">
+              <div class="between">
                 <strong>${enemy.name}</strong>
                 <span style="font-size: 13px; color: ${enemy.hp > 0 ? 'var(--text-main)' : 'var(--text-muted)'};">${statusText}</span>
               </div>
@@ -681,9 +629,7 @@
     }
 
     function onAttackButton() {
-      if (!battleState.active || battleState.resolving || battleState.turnBusy) {
-        return;
-      }
+      if (!battleState.active || battleState.resolving || battleState.turnBusy) return;
 
       battleState.turnBusy = true;
       document.getElementById('btn-attack').disabled = true;
@@ -712,7 +658,7 @@
         battleState.playerHp = Math.max(0, battleState.playerHp - mitigated);
         totalEnemyDmg += mitigated;
       });
-      appendLog(`敵機体 ${aliveEnemies.length} 機から合計 ${totalEnemyDmg} のダメージを受けた！`);
+      appendLog(`敵機体 ${aliveEnemies.length} 機から合計 ${totalEnemyDmg} のダメージ！`);
       renderBattleUI();
 
       if (battleState.playerHp <= 0) {
@@ -729,9 +675,7 @@
     }
 
     function handleAllEnemiesDefeated() {
-      if (battleState.resolving || battleState.rewardClaimed) {
-        return;
-      }
+      if (battleState.resolving || battleState.rewardClaimed) return;
 
       battleState.resolving = true;
       battleState.rewardClaimed = true;
@@ -776,13 +720,9 @@
       document.getElementById('btn-attack').disabled = true;
       document.getElementById('btn-retreat').disabled = true;
 
-      if (customMessage) {
-        appendLog(customMessage);
-      }
+      if (customMessage) appendLog(customMessage);
 
-      if (battleState.returnTimerId) {
-        clearTimeout(battleState.returnTimerId);
-      }
+      if (battleState.returnTimerId) clearTimeout(battleState.returnTimerId);
 
       battleState.returnTimerId = setTimeout(() => {
         battleState.returnTimerId = null;
@@ -797,7 +737,7 @@
     }
 
     /* =========================================================
-       5. スキルツリー（A/B/Cルート）・オンライン番付・名前変更
+       5. スキルツリー・オンライン番付・名前変更
        ========================================================= */
     function renderSkillTreeUI() {
       const grid = document.getElementById('skill-tree-grid');
@@ -812,27 +752,27 @@
               const prereqMet = !prevNode || playerState.unlockedSkills.includes(prevNode.id);
               const canAfford = playerState.sp >= node.cost;
 
-              let buttonHtml = '';
+              let btnHtml = '';
               if (isUnlocked) {
-                buttonHtml = `<button disabled style="background:#15803d;">習得済み</button>`;
+                btnHtml = `<button disabled style="background:#15803d;">習得済み</button>`;
               } else if (!prereqMet) {
-                buttonHtml = `<button disabled>前提未習得</button>`;
+                btnHtml = `<button disabled>前提未習得</button>`;
               } else {
-                buttonHtml = `<button class="btn-purple" ${!canAfford ? 'disabled' : ''} onclick="unlockSkill('${node.id}', ${node.cost})">習得（SP ${node.cost}）</button>`;
+                btnHtml = `<button class="btn-purple" ${!canAfford ? 'disabled' : ''} onclick="unlockSkill('${node.id}', ${node.cost})">習得（SP ${node.cost}）</button>`;
               }
 
               return `
-                <div class="skill-node ${isUnlocked ? 'unlocked' : ''}">
+                <div class="sub-card skill-node ${isUnlocked ? 'unlocked' : ''}">
                   <strong>${node.name}</strong>
-                  <div class="skill-desc">${node.desc}</div>
-                  ${buttonHtml}
+                  <div style="font-size: 12px; color: var(--text-muted); margin: 4px 0 8px;">${node.desc}</div>
+                  ${btnHtml}
                 </div>
               `;
             })
             .join('');
 
           return `
-            <div class="route-col" style="border-top: 3px solid ${route.accent};">
+            <div class="sub-card" style="border-top: 3px solid ${route.accent};">
               <h3 style="margin-top: 0; font-size: 15px;">${route.title}</h3>
               ${nodesHtml}
             </div>
@@ -842,10 +782,8 @@
     }
 
     function unlockSkill(nodeId, cost) {
-      if (playerState.unlockedSkills.includes(nodeId)) return;
-      if (playerState.sp < cost) return;
+      if (playerState.unlockedSkills.includes(nodeId) || playerState.sp < cost) return;
 
-      // 前提ノード確認
       for (const route of GAME_CONFIG.skillTree) {
         const idx = route.nodes.findIndex((n) => n.id === nodeId);
         if (idx > 0) {
@@ -864,9 +802,7 @@
       let refunded = 0;
       GAME_CONFIG.skillTree.forEach((route) => {
         route.nodes.forEach((node) => {
-          if (playerState.unlockedSkills.includes(node.id)) {
-            refunded += node.cost;
-          }
+          if (playerState.unlockedSkills.includes(node.id)) refunded += node.cost;
         });
       });
 
@@ -891,8 +827,8 @@
         timeText: playerState.bestTimeText
       });
 
-      const msg = document.getElementById('name-save-msg');
-      msg.textContent = `パイロット名を「${playerState.pilotName}」に変更したよ！`;
+      document.getElementById('name-save-msg').textContent =
+        `パイロット名を「${playerState.pilotName}」に変更したよ！`;
     }
 
     async function refreshOnlineRanking() {
@@ -910,21 +846,17 @@
         const res = await fetch(ONLINE_RANKING_CONFIG.endpointUrl);
         if (!res.ok) throw new Error('HTTP ' + res.status);
         const data = await res.json();
-        if (Array.isArray(data.entries)) {
-          onlineRankingCache = data.entries;
-        }
+        if (Array.isArray(data.entries)) onlineRankingCache = data.entries;
         badge.textContent = 'オンライン接続中';
       } catch (err) {
-        badge.textContent = 'オフライン表示（通信エラー）';
+        badge.textContent = 'オフライン表示';
       }
 
       renderRankingUI();
     }
 
     async function submitClearTimeOnline(payload) {
-      if (!ONLINE_RANKING_CONFIG.enabled || !ONLINE_RANKING_CONFIG.endpointUrl) {
-        return;
-      }
+      if (!ONLINE_RANKING_CONFIG.enabled || !ONLINE_RANKING_CONFIG.endpointUrl) return;
       try {
         await fetch(ONLINE_RANKING_CONFIG.endpointUrl, {
           method: 'POST',
@@ -967,7 +899,6 @@
       box.textContent = lines.join('\n');
     }
 
-    // 初期表示
     updateAllUI();
   </script>
 </body>
