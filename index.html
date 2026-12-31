@@ -423,7 +423,6 @@
       <div id="roulette-result-msg" style="margin-top: 10px; font-size: 13px; color: #4ade80;"></div>
     </div>
   </div>
-
   <script>
     const STORAGE_KEY = 'floating_castle_fighter_save_v100';
 
@@ -714,25 +713,6 @@
       return { singleMult, comboMult, comboCdReduce, healCdReduce, healBonus };
     }
 
-    function renderElementChart() {
-      const wrap = document.getElementById('element-chart-list');
-      if (!wrap) return;
-      wrap.innerHTML = GAME_CONFIG.elements
-        .map((el) => {
-          const chart = GAME_CONFIG.elementChart[el.id] || { strongAgainst: [], weakAgainst: [] };
-          const strongText = chart.strongAgainst.map((id) => getElementById(id).label).join('・') || 'なし';
-          const weakText = chart.weakAgainst.map((id) => getElementById(id).label).join('・') || 'なし';
-          return `
-            <div class="chart-row">
-              <strong>${el.label}</strong>
-              <span style="color:#86efac;">有利(1.5x): ${strongText}</span>
-              <span style="color:#fca5a5;">不利(0.75x): ${weakText}</span>
-            </div>
-          `;
-        })
-        .join('');
-    }
-
     function saveGameData(reasonText) {
       playerState = normalizeState(playerState);
       memoryFallbackSave = { ...playerState };
@@ -849,6 +829,24 @@
       });
 
       return { maxHp: Math.max(60, maxHp), atk: Math.max(12, atk), def: Math.max(0, def) };
+    }
+    function renderElementChart() {
+      const wrap = document.getElementById('element-chart-list');
+      if (!wrap) return;
+      wrap.innerHTML = GAME_CONFIG.elements
+        .map((el) => {
+          const chart = GAME_CONFIG.elementChart[el.id] || { strongAgainst: [], weakAgainst: [] };
+          const strongText = chart.strongAgainst.map((id) => getElementById(id).label).join('・') || 'なし';
+          const weakText = chart.weakAgainst.map((id) => getElementById(id).label).join('・') || 'なし';
+          return `
+            <div class="chart-row">
+              <strong>${el.label}</strong>
+              <span style="color:#86efac;">有利(1.5x): ${strongText}</span>
+              <span style="color:#fca5a5;">不利(0.75x): ${weakText}</span>
+            </div>
+          `;
+        })
+        .join('');
     }
 
     function switchScreen(screenName) {
@@ -1467,7 +1465,7 @@
       ];
       combined.sort((a, b) => {
         const aHas = typeof a.timeSec === 'number' && a.timeSec > 0;
-        const bHas = typeof b.timeSec === 'number' && a.timeSec > 0;
+        const bHas = typeof b.timeSec === 'number' && b.timeSec > 0;
         if (aHas && bHas) return a.timeSec - b.timeSec;
         if (aHas) return -1;
         if (bHas) return 1;
