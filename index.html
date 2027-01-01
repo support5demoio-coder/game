@@ -29,7 +29,53 @@
       line-height: 1.5;
     }
 
-    .container { max-width: 760px; margin: 0 auto; }
+    .container { max-width: 780px; margin: 0 auto; }
+
+    @keyframes screenFadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes hitShake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-6px); }
+      75% { transform: translateX(6px); }
+    }
+
+    @keyframes evadeDash {
+      0%, 100% { transform: translateX(0); }
+      50% { transform: translateX(-14px); opacity: 0.7; }
+    }
+
+    @keyframes healPulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.03); box-shadow: 0 0 14px rgba(34, 197, 94, 0.45); }
+    }
+
+    @keyframes comboBurst {
+      0% { transform: scale(0.94); box-shadow: 0 0 0 rgba(251, 191, 36, 0); }
+      45% { transform: scale(1.05); box-shadow: 0 0 24px rgba(251, 191, 36, 0.85); }
+      100% { transform: scale(1); box-shadow: 0 0 0 rgba(251, 191, 36, 0); }
+    }
+
+    @keyframes cardReveal {
+      from { opacity: 0; transform: scale(0.86) rotateY(22deg); }
+      to { opacity: 1; transform: scale(1) rotateY(0deg); }
+    }
+
+    @keyframes slotPop {
+      0% { transform: scale(0.96); }
+      50% { transform: scale(1.03); }
+      100% { transform: scale(1); }
+    }
+
+    .screen-anim { animation: screenFadeIn 0.22s ease-out; }
+    .anim-shake { animation: hitShake 0.28s ease-in-out; }
+    .anim-evade { animation: evadeDash 0.3s ease-out; }
+    .anim-heal { animation: healPulse 0.45s ease-out; }
+    .anim-combo { animation: comboBurst 0.58s ease-out; }
+    .anim-card-in { animation: cardReveal 0.36s cubic-bezier(0.2, 0.8, 0.2, 1); }
+    .anim-slot { animation: slotPop 0.16s ease-out; }
 
     .card {
       background: var(--panel-bg);
@@ -79,6 +125,27 @@
       color: #fde68a;
     }
 
+    .rarity-N { border-color: #64748b; color: #cbd5e1; background: rgba(100, 116, 139, 0.18); }
+    .rarity-R { border-color: #38bdf8; color: #7dd3fc; background: rgba(56, 189, 248, 0.18); }
+    .rarity-SR { border-color: #f59e0b; color: #fde68a; background: rgba(245, 158, 11, 0.24); }
+
+    .collect-card {
+      background: linear-gradient(160deg, #16223b 0%, #0b1120 100%);
+      border: 1.5px solid var(--panel-border);
+      border-radius: 12px;
+      padding: 12px;
+    }
+
+    .collect-card.sr-glow {
+      border-color: #fbbf24;
+      box-shadow: 0 0 14px rgba(251, 191, 36, 0.22);
+    }
+
+    .collect-card.locked {
+      opacity: 0.52;
+      filter: grayscale(0.75);
+    }
+
     .pill {
       background: #0b1120;
       border: 1px solid var(--panel-border);
@@ -97,8 +164,11 @@
       color: #fff;
       background: #334155;
       cursor: pointer;
+      transition: transform 0.12s ease, opacity 0.15s ease;
     }
 
+    button:hover:not(:disabled) { transform: translateY(-1px); }
+    button:active:not(:disabled) { transform: scale(0.97); }
     button:disabled { opacity: 0.45; cursor: not-allowed; }
 
     .btn-blue { background: var(--accent-blue); }
@@ -140,7 +210,7 @@
       margin-top: 6px;
     }
 
-    .hp-bar { height: 100%; background: linear-gradient(90deg, #22c55e, #38bdf8); transition: width 0.2s ease; }
+    .hp-bar { height: 100%; background: linear-gradient(90deg, #22c55e, #38bdf8); transition: width 0.25s ease; }
     .hp-bar.enemy { background: linear-gradient(90deg, #ef4444, #f59e0b); }
 
     .roulette-slot {
@@ -190,13 +260,13 @@
 <body>
   <div class="container">
     <!-- A. ロビー -->
-    <div id="screen-lobby">
+    <div id="screen-lobby" class="screen-anim">
       <div class="card">
         <div class="between" style="margin-bottom: 10px;">
           <div class="row">
             <h2 style="margin: 0; font-size: 18px;">天空港アストラル</h2>
             <span class="badge" id="lobby-pilot-badge">星見の旅人</span>
-            <span class="badge" style="background: rgba(56, 189, 248, 0.14); border-color: rgba(56, 189, 248, 0.55); color: #7dd3fc;">v1.3 ボスラッシュ＆エレメント塔</span>
+            <span class="badge" style="background: rgba(56, 189, 248, 0.14); border-color: rgba(56, 189, 248, 0.55); color: #7dd3fc;">v1.5 カードコレクション</span>
           </div>
           <div class="row">
             <button class="btn-blue" onclick="manualSaveNow()" style="padding: 6px 10px; font-size: 12px;">保存</button>
@@ -212,8 +282,14 @@
         <div class="row" style="margin-bottom: 8px;">
           <div class="pill">SP: <strong id="lobby-sp">0</strong></div>
           <div class="pill">回復晶: <strong id="lobby-crystal">3</strong></div>
+          <div class="pill">通常チケット: <strong id="lobby-normal-ticket">0</strong></div>
+          <div class="pill">イベントパック: <strong id="lobby-event-pack">0</strong></div>
+        </div>
+
+        <div class="row" style="margin-bottom: 8px;">
           <div class="pill">撃破数: <strong id="lobby-kills">0</strong></div>
           <div class="pill">リバース: <strong id="lobby-rebirth">0</strong>回</div>
+          <div class="pill">カード図鑑: <strong id="lobby-card-count">0</strong>/<strong id="lobby-card-total">0</strong></div>
         </div>
 
         <div class="row" style="margin-bottom: 8px;">
@@ -244,11 +320,11 @@
 
       <div class="card">
         <div class="between" style="margin-bottom: 6px;">
-          <h3 style="margin: 0; font-size: 16px;">試練モード（ボスラッシュ ＆ 各エレメントの塔）</h3>
-          <span class="badge">エンドコンテンツ</span>
+          <h3 style="margin: 0; font-size: 16px;">エンドコンテンツ（ボスラッシュ ＆ 各エレメントの塔）</h3>
+          <span class="badge" id="endgame-lock-badge">普通の塔100層クリアで解放</span>
         </div>
-        <div class="muted" style="margin-bottom: 10px;">
-          ボスラッシュ最高記録：<strong id="lobby-rush-best">0体 / 0ターン</strong>
+        <div class="muted" style="margin-bottom: 10px;" id="endgame-status-text">
+          普通の塔（第100層）をクリアするまで挑戦できません。ボスラッシュ最高記録：<strong id="lobby-rush-best">0体 / 0ターン</strong>
         </div>
 
         <div class="sub-card">
@@ -257,18 +333,19 @@
             <span class="badge">撃破＆生存ターンで報酬</span>
           </div>
           <div class="muted" style="margin-bottom: 8px;">歴代の敵が次々と襲来！倒した数と生き残ったターン数で St を獲得します。</div>
-          <button class="btn-red" style="width: 100%;" onclick="startBossRush()">ボスラッシュに挑戦</button>
+          <button class="btn-red" style="width: 100%;" id="btn-start-rush" onclick="startBossRush()">ボスラッシュに挑戦</button>
         </div>
 
         <div class="sub-card" style="margin-bottom: 0;">
           <div class="between" style="margin-bottom: 6px;">
-            <strong>各エレメントの塔</strong>
-            <span class="badge">クリア報酬: 110 St</span>
+            <strong>各エレメントの塔（全100層・平均HP 100,000）</strong>
+            <span class="badge">クリア報酬: 180 St</span>
           </div>
-          <div class="row">
-            <select id="select-element-tower" style="flex: 1;"></select>
-            <button class="btn-purple" onclick="startElementTower()">この塔へ挑戦</button>
+          <div class="row" style="margin-bottom: 8px;">
+            <select id="select-element-tower" style="flex: 1;" onchange="onElementTowerSelectChange()"></select>
+            <select id="select-element-tower-floor" onchange="onElementTowerFloorChange()"></select>
           </div>
+          <button class="btn-purple" style="width: 100%;" id="btn-start-elem-tower" onclick="startElementTower()">このエレメントの塔へ挑戦</button>
         </div>
       </div>
 
@@ -308,16 +385,19 @@
           <button class="btn-purple" onclick="switchScreen('skills')">星霊術・技ツリー</button>
         </div>
         <div class="grid-2" style="margin-bottom: 8px;">
+          <button class="btn-gold" onclick="switchScreen('cards')">カードパック・図鑑</button>
           <button class="btn-gold" onclick="switchScreen('roulette')">星屑ルーレット</button>
-          <button class="btn-dark" onclick="switchScreen('ranking')">称号・番付</button>
         </div>
-        <button class="btn-green" style="width: 100%;" onclick="buyCrystal()">回復晶を購入 (100 St)</button>
+        <div class="grid-2" style="margin-bottom: 8px;">
+          <button class="btn-dark" onclick="switchScreen('ranking')">称号・番付</button>
+          <button class="btn-green" onclick="buyCrystal()">回復晶を購入 (100 St)</button>
+        </div>
         <div id="lobby-notice" class="muted" style="margin-top: 8px; color: #7dd3fc;"></div>
       </div>
     </div>
 
     <!-- B. 戦闘画面 -->
-    <div id="screen-battle" class="card" style="display: none;">
+    <div id="screen-battle" class="card screen-anim" style="display: none;">
       <div class="between">
         <div class="row">
           <h2 style="margin: 0; font-size: 18px;" id="battle-mode-title">第<span id="battle-floor-label">1</span>層</h2>
@@ -330,7 +410,7 @@
         CT：通常射撃なし / 回避1 / エレメント攻撃2 / 複合技3 / 回復3
       </div>
 
-      <div class="sub-card" style="margin-top: 12px;">
+      <div class="sub-card" id="player-battle-card" style="margin-top: 12px;">
         <div class="between">
           <strong>自軍：<span id="battle-unit-name">-</span>（<span id="battle-element-label">-</span>）</strong>
           <span style="font-size: 13px;">HP: <strong id="player-hp">150</strong> / <strong id="player-maxhp">150</strong></span>
@@ -363,7 +443,7 @@
     </div>
 
     <!-- C. スキルツリー画面 -->
-    <div id="screen-skills" class="card" style="display: none;">
+    <div id="screen-skills" class="card screen-anim" style="display: none;">
       <div class="between">
         <h2 style="margin: 0; font-size: 18px;">星霊術 ＆ 技スキルツリー</h2>
         <button class="btn-dark" onclick="switchScreen('lobby')">← ロビーへ戻る</button>
@@ -389,7 +469,7 @@
     </div>
 
     <!-- D. 番付・名前変更 -->
-    <div id="screen-ranking" class="card" style="display: none;">
+    <div id="screen-ranking" class="card screen-anim" style="display: none;">
       <div class="between">
         <h2 style="margin: 0; font-size: 18px;">称号・クリアタイム番付</h2>
         <button class="btn-dark" onclick="switchScreen('lobby')">← ロビーへ戻る</button>
@@ -403,7 +483,7 @@
     </div>
 
     <!-- E. 格納庫 -->
-    <div id="screen-hangar" class="card" style="display: none;">
+    <div id="screen-hangar" class="card screen-anim" style="display: none;">
       <div class="between">
         <h2 style="margin: 0; font-size: 18px;">格納庫・機体編成</h2>
         <button class="btn-dark" onclick="switchScreen('lobby')">← ロビーへ戻る</button>
@@ -435,7 +515,7 @@
     </div>
 
     <!-- F. 星屑ルーレット -->
-    <div id="screen-roulette" class="card" style="display: none;">
+    <div id="screen-roulette" class="card screen-anim" style="display: none;">
       <div class="between">
         <h2 style="margin: 0; font-size: 18px;">星屑ルーレット</h2>
         <button class="btn-dark" onclick="switchScreen('lobby')">← ロビーへ戻る</button>
@@ -456,14 +536,63 @@
       </button>
       <div id="roulette-result-msg" style="margin-top: 10px; font-size: 13px; color: #4ade80;"></div>
     </div>
+
+    <!-- G. カードパック・コレクション図鑑 -->
+    <div id="screen-cards" class="card screen-anim" style="display: none;">
+      <div class="between">
+        <h2 style="margin: 0; font-size: 18px;">星霊カードパック ＆ コレクション図鑑</h2>
+        <button class="btn-dark" onclick="switchScreen('lobby')">← ロビーへ戻る</button>
+      </div>
+      <p class="muted" style="margin-top: 6px;">
+        パックは2枚入り！通常パックは通常2枚、イベントパックは1枚目イベント確定・2枚目通常です。50層到達などで無料チケットを獲得できます。
+      </p>
+
+      <div class="row" style="margin-bottom: 10px;">
+        <div class="pill">資金: <strong id="card-st">0</strong> St</div>
+        <div class="pill">通常チケット: <strong id="card-normal-ticket">0</strong>枚</div>
+        <div class="pill">イベントパック: <strong id="card-event-pack">0</strong>個</div>
+        <div class="pill">収集率: <strong id="card-progress">0/0</strong></div>
+      </div>
+
+      <div class="grid-2" style="margin-bottom: 10px;">
+        <button class="btn-blue" id="btn-buy-normal-pack" onclick="openNormalPack(false)">通常パック購入（180 St・2枚）</button>
+        <button class="btn-green" id="btn-use-normal-ticket" onclick="openNormalPack(true)">通常チケットで開封（2枚）</button>
+      </div>
+
+      <button class="btn-gold" style="width: 100%; margin-bottom: 10px;" id="btn-open-event-pack" onclick="openEventPack()">
+        イベントパックを開封（所持: <span id="event-pack-btn-count">0</span>個 ／ 1枚イベント確定＋2枚通常）
+      </button>
+
+      <div id="pack-opening-stage" class="sub-card" style="display: none;">
+        <div class="between" style="margin-bottom: 8px;">
+          <strong id="pack-open-title">パック開封演出</strong>
+          <span class="badge" id="pack-open-status">開封中...</span>
+        </div>
+        <div id="pack-pulled-cards" class="grid-2"></div>
+      </div>
+
+      <div class="sub-card" style="margin-bottom: 0;">
+        <div class="between" style="margin-bottom: 8px;">
+          <strong>コレクション図鑑（N / R / SR・イベント）</strong>
+          <span class="badge">コレクション</span>
+        </div>
+        <div id="card-album-grid" class="grid-3"></div>
+      </div>
+    </div>
   </div>
   <script>
-    const STORAGE_KEY = 'floating_castle_fighter_save_v130';
+    const STORAGE_KEY = 'floating_castle_fighter_save_v150';
+    const LEGACY_STORAGE_KEYS = [
+      'floating_castle_fighter_save_v130',
+      'floating_castle_fighter_save_v120',
+      'floating_castle_fighter_save_v110'
+    ];
 
     const GAME_CONFIG = {
       defaultPilotName: '星見の旅人',
       crystalCostSt: 100,
       rouletteCostSt: 150,
+      normalPackCostSt: 180,
       baseSingleCooldown: 2,
       baseComboCooldown: 3,
       baseHealCooldown: 3,
@@ -492,10 +621,31 @@
         spMilestoneKills: 6
       },
 
-      // エレメントの塔報酬（控えめなバランス）
+      // エレメントの塔（全100層・エンドコンテンツ：平均HP 100,000）
       elementTower: {
-        baseSt: 110,
-        waveCount: 3
+        maxFloor: 100,
+        averageHp: 100000,
+        baseSt: 180
+      },
+
+      // 著作権フリーの可愛いオリジナル／神話・天体モチーフカード
+      cards: {
+        normalPool: [
+          { id: 'n_pipi_drop', name: 'しずく精霊ピピ', rarity: 'N', motif: '水精霊', flavor: 'ぷにぷにの水滴でほっぺを冷やす小さな精霊。' },
+          { id: 'n_breezy_mimi', name: 'そよかぜウサギ', rarity: 'N', motif: '風精霊', flavor: '長い耳で雲の気配をキャッチするおっとりウサギ。' },
+          { id: 'n_spark_poco', name: 'ひのこ仔狐', rarity: 'N', motif: '火精霊', flavor: 'しっぽの先がキャンドルみたいにぽかぽか光る。' },
+          { id: 'n_frost_mochi', name: 'ゆきもちリス', rarity: 'N', motif: '氷精霊', flavor: '雪玉を大事そうに抱えてころころ転がる。' },
+          { id: 'r_selene_owl', name: '月影フクロウ・ルナ', rarity: 'R', motif: '月神話', flavor: '銀色の羽で夜空の星数をそっと数えている。' },
+          { id: 'r_iris_fairy', name: '虹橋の妖精イリス', rarity: 'R', motif: '虹神話', flavor: '雨上がりの空にリボンみたいな光の橋をかける。' },
+          { id: 'r_chiron_pony', name: '星牧場の仔馬キロン', rarity: 'R', motif: '星神話', flavor: 'たてがみに小さな流れ星を編み込んだ仔馬。' },
+          { id: 'sr_freya_cat', name: '陽だまり女神フレイヤ猫', rarity: 'SR', motif: '北欧神話', flavor: '黄金の首飾りを揺らしながらお昼寝する甘えん坊。' },
+          { id: 'sr_amaterasu_fox', name: '朝日の九尾みかん狐', rarity: 'SR', motif: '日本神話', flavor: 'ふんわり九つのしっぽで朝もやを払う守り神。' }
+        ],
+        eventPool: [
+          { id: 'ev_xmas_reindeer', name: 'トナカイちゃん・ノエル', rarity: 'SR', motif: '冬祭イベント', flavor: '赤いお鼻をぴかっと光らせてプレゼントを運ぶ！' },
+          { id: 'ev_xmas_bell', name: '聖夜の鈴精霊リン', rarity: 'R', motif: '冬祭イベント', flavor: 'ちりんちりんと鳴るとクッキーの香りが広がる。' },
+          { id: 'ev_xmas_snowangel', name: '粉雪の天使ティンク', rarity: 'SR', motif: '冬祭イベント', flavor: 'いちご帽子の小さな天使。冬のお祭りに登場！' }
+        ]
       },
 
       rouletteRewards: [
@@ -662,15 +812,28 @@
 
     let memoryFallbackSave = null;
 
+    function getAllCardsFlat() {
+      return [...GAME_CONFIG.cards.normalPool, ...GAME_CONFIG.cards.eventPool];
+    }
+
+    function isMainTowerCleared100(stateObj = playerState) {
+      return Boolean(stateObj.mainTowerCleared100) || (typeof stateObj.bestTimeSec === 'number' && stateObj.bestTimeSec > 0);
+    }
+
     function createInitialState() {
       return {
         pilotName: GAME_CONFIG.defaultPilotName,
         st: 1000,
         sp: 6,
         crystals: 3,
+        normalTickets: 1,
+        eventPacks: 1,
+        mainTowerCleared100: false,
+        milestone50TicketClaimed: false,
         maxReachedFloor: 1,
         selectedFloor: 1,
         selectedElementTower: 'thermal',
+        selectedElementTowerFloor: 1,
         totalKills: 0,
         atkLv: 0,
         defLv: 0,
@@ -681,6 +844,7 @@
         bestRushTurns: 0,
         unlockedSkills: [],
         unlockedTechSkills: [],
+        ownedCards: {},
         selectedUnitId: 'sky_lance',
         specialAbilityEnabled: true
       };
@@ -697,6 +861,17 @@
       const validTowerElem = GAME_CONFIG.elements.some((e) => e.id === parsed?.selectedElementTower)
         ? parsed.selectedElementTower
         : base.selectedElementTower;
+      const towerFloor = Math.max(1, Math.min(100, Number(parsed?.selectedElementTowerFloor) || 1));
+
+      const rawCards = parsed?.ownedCards && typeof parsed.ownedCards === 'object' ? parsed.ownedCards : {};
+      const cleanCards = {};
+      Object.keys(rawCards).forEach((cid) => {
+        const cnt = Math.max(0, Math.floor(Number(rawCards[cid]) || 0));
+        if (cnt > 0) cleanCards[cid] = cnt;
+      });
+
+      const cleared100 = Boolean(parsed?.mainTowerCleared100) || (typeof parsed?.bestTimeSec === 'number' && parsed.bestTimeSec > 0);
+      const claimed50 = Boolean(parsed?.milestone50TicketClaimed) || maxReached >= 50;
 
       return {
         ...base,
@@ -704,9 +879,14 @@
         st: Math.max(0, Math.floor(Number(parsed?.st) || 0)),
         sp: Math.max(0, Math.floor(Number(parsed?.sp) || 0)),
         crystals: Math.max(0, Math.floor(Number(parsed?.crystals) || 0)),
+        normalTickets: Math.max(0, Math.floor(Number(parsed?.normalTickets) || 0)),
+        eventPacks: Math.max(0, Math.floor(Number(parsed?.eventPacks) || 0)),
+        mainTowerCleared100: cleared100,
+        milestone50TicketClaimed: claimed50,
         maxReachedFloor: maxReached,
         selectedFloor: clampedSelected,
         selectedElementTower: validTowerElem,
+        selectedElementTowerFloor: towerFloor,
         totalKills: Math.max(0, Math.floor(Number(parsed?.totalKills) || 0)),
         atkLv: Math.max(0, Math.floor(Number(parsed?.atkLv) || 0)),
         defLv: Math.max(0, Math.floor(Number(parsed?.defLv) || 0)),
@@ -718,6 +898,7 @@
         pilotName: (parsed?.pilotName || GAME_CONFIG.defaultPilotName).trim() || GAME_CONFIG.defaultPilotName,
         unlockedSkills: Array.isArray(parsed?.unlockedSkills) ? parsed.unlockedSkills : [],
         unlockedTechSkills: Array.isArray(parsed?.unlockedTechSkills) ? parsed.unlockedTechSkills : [],
+        ownedCards: cleanCards,
         selectedUnitId: validUnit,
         specialAbilityEnabled: typeof parsed?.specialAbilityEnabled === 'boolean'
           ? parsed.specialAbilityEnabled
@@ -726,10 +907,18 @@
     }
 
     function loadSaveData() {
-      try {
-        const raw = window.localStorage.getItem(STORAGE_KEY);
-        if (raw) return normalizeState(JSON.parse(raw));
-      } catch (e) {}
+      const keysToCheck = [STORAGE_KEY, ...LEGACY_STORAGE_KEYS];
+      for (const k of keysToCheck) {
+        try {
+          const raw = window.localStorage.getItem(k);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && typeof parsed === 'object') {
+              return normalizeState(parsed);
+            }
+          }
+        } catch (e) {}
+      }
       return memoryFallbackSave ? normalizeState(memoryFallbackSave) : createInitialState();
     }
 
@@ -825,7 +1014,8 @@
 
       let savedOk = false;
       try {
-        window.localStorage.setItem(STORAGE_KEY, JSON.stringify(playerState));
+        const serialized = JSON.stringify(playerState);
+        window.localStorage.setItem(STORAGE_KEY, serialized);
         savedOk = true;
       } catch (e) {}
 
@@ -847,7 +1037,9 @@
 
     function resetSaveData() {
       playerState = createInitialState();
-      try { window.localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+      [STORAGE_KEY, ...LEGACY_STORAGE_KEYS].forEach((k) => {
+        try { window.localStorage.removeItem(k); } catch (e) {}
+      });
       saveGameData('初期化');
       updateAllUI();
       showLobbyNotice('セーブデータを初期化しました。');
@@ -902,7 +1094,7 @@
       saveGameData('リバース');
       updateAllUI();
       const bonusPct = Math.round(getRebirthStBonusRate() * 100);
-      showLobbyNotice(`リバース完了！上限 Lv.${getCurrentMaxLevel()} ／ 永久攻+4・防+2 ／ SP +2 ／ 資金+${bonusPct}%`);
+      showLobbyNotice(`リバース完了！上限 Lv.${getCurrentMaxLevel()} ／ 永久攻+4・防+2 ／ SP +2 ／ 獲得資金+${bonusPct}%`);
     }
 
     function getComputedPlayerStats() {
@@ -937,6 +1129,165 @@
 
       return { maxHp: Math.max(60, maxHp), atk: Math.max(12, atk), def: Math.max(0, def) };
     }
+   function triggerElementAnim(el, animClass, durationMs = 450) {
+      if (!el) return;
+      el.classList.remove(animClass);
+      void el.offsetWidth;
+      el.classList.add(animClass);
+      setTimeout(() => {
+        el.classList.remove(animClass);
+      }, durationMs);
+    }
+
+    function pickFromPoolByRarity(pool) {
+      if (!Array.isArray(pool) || pool.length === 0) return null;
+      const weights = { N: 60, R: 30, SR: 10 };
+      const weightedList = pool.map((card) => ({
+        card,
+        w: weights[card.rarity] || 20
+      }));
+      const totalWeight = weightedList.reduce((sum, item) => sum + item.w, 0);
+      let r = Math.random() * totalWeight;
+      for (const item of weightedList) {
+        r -= item.w;
+        if (r <= 0) return item.card;
+      }
+      return weightedList[weightedList.length - 1].card;
+    }
+
+    function grantCardToCollection(card) {
+      if (!card) return false;
+      const isNew = !playerState.ownedCards[card.id] || playerState.ownedCards[card.id] <= 0;
+      playerState.ownedCards[card.id] = (playerState.ownedCards[card.id] || 0) + 1;
+      return isNew;
+    }
+
+    function renderPulledCards(pulledEntries, titleText, statusText) {
+      const stage = document.getElementById('pack-opening-stage');
+      const titleEl = document.getElementById('pack-open-title');
+      const statusEl = document.getElementById('pack-open-status');
+      const grid = document.getElementById('pack-pulled-cards');
+      if (!stage || !titleEl || !statusEl || !grid) return;
+
+      stage.style.display = 'block';
+      titleEl.textContent = titleText;
+      statusEl.textContent = statusText;
+      triggerElementAnim(stage, 'anim-slot', 260);
+
+      grid.innerHTML = pulledEntries
+        .map(({ card, isNew, slotTag }) => {
+          const isSr = card.rarity === 'SR';
+          return `
+            <div class="collect-card anim-card-in ${isSr ? 'sr-glow' : ''}">
+              <div class="between" style="margin-bottom: 6px;">
+                <span class="badge rarity-${card.rarity}">${card.rarity}</span>
+                <span class="badge badge-elem">${slotTag}</span>
+              </div>
+              <div style="font-weight: 800; font-size: 15px; margin-bottom: 4px;">
+                ${card.name} ${isNew ? '<span style="color:#4ade80;font-size:11px;">NEW!</span>' : '<span class="muted" style="font-size:11px;">所持済み</span>'}
+              </div>
+              <div class="muted" style="font-size: 11px; margin-bottom: 6px;">モチーフ：${card.motif}</div>
+              <div class="muted" style="font-size: 12px;">${card.flavor}</div>
+            </div>
+          `;
+        })
+        .join('');
+    }
+
+    function openNormalPack(useTicket) {
+      if (isRouletteSpinning) return;
+      if (useTicket) {
+        if (playerState.normalTickets <= 0) return;
+        playerState.normalTickets -= 1;
+      } else {
+        if (playerState.st < GAME_CONFIG.normalPackCostSt) return;
+        playerState.st -= GAME_CONFIG.normalPackCostSt;
+      }
+
+      const c1 = pickFromPoolByRarity(GAME_CONFIG.cards.normalPool);
+      const c2 = pickFromPoolByRarity(GAME_CONFIG.cards.normalPool);
+      const entries = [c1, c2].filter(Boolean).map((card, idx) => ({
+        card,
+        isNew: grantCardToCollection(card),
+        slotTag: `通常枠 ${idx + 1}枚目`
+      }));
+
+      saveGameData(useTicket ? '通常チケット開封' : '通常パック購入');
+      updateAllUI();
+      renderPulledCards(entries, '通常パック開封結果（2枚）', '開封完了！');
+    }
+
+    function openEventPack() {
+      if (isRouletteSpinning || playerState.eventPacks <= 0) return;
+      playerState.eventPacks -= 1;
+
+      const eventCard = pickFromPoolByRarity(GAME_CONFIG.cards.eventPool);
+      const normalCard = pickFromPoolByRarity(GAME_CONFIG.cards.normalPool);
+      const entries = [];
+      if (eventCard) {
+        entries.push({ card: eventCard, isNew: grantCardToCollection(eventCard), slotTag: 'イベント確定枠' });
+      }
+      if (normalCard) {
+        entries.push({ card: normalCard, isNew: grantCardToCollection(normalCard), slotTag: '通常枠' });
+      }
+
+      saveGameData('イベントパック開封');
+      updateAllUI();
+      renderPulledCards(entries, 'イベントパック開封結果（1枚イベント確定＋2枚通常）', '特別開封完了！');
+    }
+
+    function renderCardAlbumUI() {
+      const allCards = getAllCardsFlat();
+      const ownedCount = allCards.filter((c) => (playerState.ownedCards[c.id] || 0) > 0).length;
+
+      document.getElementById('card-st').textContent = playerState.st;
+      document.getElementById('card-normal-ticket').textContent = playerState.normalTickets;
+      document.getElementById('card-event-pack').textContent = playerState.eventPacks;
+      document.getElementById('card-progress').textContent = `${ownedCount}/${allCards.length}`;
+      document.getElementById('event-pack-btn-count').textContent = playerState.eventPacks;
+
+      const buyBtn = document.getElementById('btn-buy-normal-pack');
+      if (buyBtn) {
+        buyBtn.textContent = `通常パック購入（${GAME_CONFIG.normalPackCostSt} St・2枚）`;
+        buyBtn.disabled = playerState.st < GAME_CONFIG.normalPackCostSt;
+      }
+
+      const ticketBtn = document.getElementById('btn-use-normal-ticket');
+      if (ticketBtn) {
+        ticketBtn.textContent = `通常チケットで開封（残${playerState.normalTickets}枚）`;
+        ticketBtn.disabled = playerState.normalTickets <= 0;
+      }
+
+      const evBtn = document.getElementById('btn-open-event-pack');
+      if (evBtn) {
+        evBtn.disabled = playerState.eventPacks <= 0;
+      }
+
+      const albumGrid = document.getElementById('card-album-grid');
+      if (albumGrid) {
+        albumGrid.innerHTML = allCards
+          .map((card) => {
+            const count = playerState.ownedCards[card.id] || 0;
+            const unlocked = count > 0;
+            const isSr = card.rarity === 'SR';
+            return `
+              <div class="collect-card ${unlocked ? (isSr ? 'sr-glow' : '') : 'locked'}">
+                <div class="between" style="margin-bottom: 6px;">
+                  <span class="badge rarity-${card.rarity}">${card.rarity}</span>
+                  <span class="muted" style="font-size: 11px;">${unlocked ? `所持 x${count}` : '未所持'}</span>
+                </div>
+                <div style="font-weight: 800; font-size: 14px; margin-bottom: 3px;">
+                  ${unlocked ? card.name : '？？？'}
+                </div>
+                <div class="muted" style="font-size: 11px; margin-bottom: 5px;">${card.motif}</div>
+                <div class="muted" style="font-size: 12px;">${unlocked ? card.flavor : 'パックから入手して図鑑に登録しよう'}</div>
+              </div>
+            `;
+          })
+          .join('');
+      }
+    }
+
     function renderElementChart() {
       const wrap = document.getElementById('element-chart-list');
       if (!wrap) return;
@@ -958,15 +1309,33 @@
 
     function renderElementTowerSelect() {
       const select = document.getElementById('select-element-tower');
-      if (!select) return;
-      const currentVal = GAME_CONFIG.elements.some((e) => e.id === playerState.selectedElementTower)
-        ? playerState.selectedElementTower
-        : GAME_CONFIG.elements[0].id;
-      select.innerHTML = GAME_CONFIG.elements
-        .map((el) => `<option value="${el.id}">${el.label}の塔（${el.moveName}）</option>`)
-        .join('');
-      select.value = currentVal;
-      playerState.selectedElementTower = currentVal;
+      const floorSelect = document.getElementById('select-element-tower-floor');
+      const unlocked = isMainTowerCleared100();
+
+      if (select) {
+        const currentVal = GAME_CONFIG.elements.some((e) => e.id === playerState.selectedElementTower)
+          ? playerState.selectedElementTower
+          : GAME_CONFIG.elements[0].id;
+        select.innerHTML = GAME_CONFIG.elements
+          .map((el) => `<option value="${el.id}">${el.label}の塔（${el.moveName}）</option>`)
+          .join('');
+        select.value = currentVal;
+        select.disabled = !unlocked;
+        playerState.selectedElementTower = currentVal;
+      }
+
+      if (floorSelect) {
+        const maxF = GAME_CONFIG.elementTower.maxFloor;
+        const targetFloor = Math.max(1, Math.min(maxF, Number(playerState.selectedElementTowerFloor) || 1));
+        let opts = '';
+        for (let f = 1; f <= maxF; f++) {
+          opts += `<option value="${f}">第${f}層${f % 10 === 0 ? '（BOSS）' : ''}</option>`;
+        }
+        floorSelect.innerHTML = opts;
+        floorSelect.value = String(targetFloor);
+        floorSelect.disabled = !unlocked;
+        playerState.selectedElementTowerFloor = targetFloor;
+      }
     }
 
     function onElementTowerSelectChange() {
@@ -978,11 +1347,21 @@
       }
     }
 
+    function onElementTowerFloorChange() {
+      const floorSelect = document.getElementById('select-element-tower-floor');
+      if (!floorSelect) return;
+      playerState.selectedElementTowerFloor = Math.max(1, Math.min(100, Number(floorSelect.value) || 1));
+      saveGameData('エレメント塔階層選択');
+    }
+
     function switchScreen(screenName) {
       if (isRouletteSpinning) return;
-      ['lobby', 'battle', 'skills', 'ranking', 'hangar', 'roulette'].forEach((name) => {
+      ['lobby', 'battle', 'skills', 'ranking', 'hangar', 'roulette', 'cards'].forEach((name) => {
         const el = document.getElementById(`screen-${name}`);
-        if (el) el.style.display = screenName === name ? 'block' : 'none';
+        if (el) {
+          el.style.display = screenName === name ? 'block' : 'none';
+          if (screenName === name) triggerElementAnim(el, 'screen-anim', 240);
+        }
       });
       saveGameData('画面切替');
       updateAllUI();
@@ -1017,6 +1396,7 @@
 
       isRouletteSpinning = true;
       playerState.st -= cost;
+      const disp = document.getElementById('roulette-display');
       document.getElementById('roulette-result-msg').textContent = '抽選中…';
 
       const rewards = GAME_CONFIG.rouletteRewards;
@@ -1026,7 +1406,8 @@
 
       const timer = setInterval(() => {
         const currentIdx = step % rewards.length;
-        document.getElementById('roulette-display').textContent = `★ ${rewards[currentIdx].label} ★`;
+        disp.textContent = `★ ${rewards[currentIdx].label} ★`;
+        triggerElementAnim(disp, 'anim-slot', 150);
         renderRouletteUI(currentIdx);
         step += 1;
 
@@ -1039,7 +1420,8 @@
           saveGameData('ルーレット');
           isRouletteSpinning = false;
           updateAllUI();
-          document.getElementById('roulette-display').textContent = `結果：${won.label}`;
+          disp.textContent = `結果：${won.label}`;
+          triggerElementAnim(disp, 'anim-combo', 480);
           document.getElementById('roulette-result-msg').textContent = `「${won.label}」を獲得しました！`;
         }
       }, 95);
@@ -1146,14 +1528,21 @@
       const unit = getSelectedUnit();
       const elemLabel = unit.elements.map((id) => getElementById(id).label).join('・');
       const rebirthBonusPct = Math.round(getRebirthStBonusRate() * 100);
+      const endgameUnlocked = isMainTowerCleared100();
+      const allCards = getAllCardsFlat();
+      const ownedCount = allCards.filter((c) => (playerState.ownedCards[c.id] || 0) > 0).length;
 
       document.getElementById('lobby-pilot-badge').textContent = playerState.pilotName;
       document.getElementById('lobby-tower').textContent = playerState.maxReachedFloor;
       document.getElementById('lobby-st').textContent = playerState.st;
       document.getElementById('lobby-sp').textContent = playerState.sp;
       document.getElementById('lobby-crystal').textContent = playerState.crystals;
+      document.getElementById('lobby-normal-ticket').textContent = playerState.normalTickets;
+      document.getElementById('lobby-event-pack').textContent = playerState.eventPacks;
       document.getElementById('lobby-kills').textContent = playerState.totalKills;
       document.getElementById('lobby-rebirth').textContent = playerState.rebirthCount;
+      document.getElementById('lobby-card-count').textContent = ownedCount;
+      document.getElementById('lobby-card-total').textContent = allCards.length;
       document.getElementById('lobby-unit-name').textContent = unit.name;
       document.getElementById('lobby-element-name').textContent = elemLabel;
       document.getElementById('lobby-ability-mode').textContent = playerState.specialAbilityEnabled ? 'あり' : 'なし';
@@ -1163,6 +1552,22 @@
       document.getElementById('next-floor-label').textContent = Math.min(100, playerState.maxReachedFloor);
       document.getElementById('lobby-rush-best').textContent = `${playerState.bestRushKills}体 / ${playerState.bestRushTurns}ターン`;
       document.getElementById('rebirth-st-bonus-label').textContent = `+${rebirthBonusPct}%`;
+
+      const lockBadge = document.getElementById('endgame-lock-badge');
+      const statusText = document.getElementById('endgame-status-text');
+      const rushBtn = document.getElementById('btn-start-rush');
+      const elemBtn = document.getElementById('btn-start-elem-tower');
+
+      if (lockBadge) {
+        lockBadge.textContent = endgameUnlocked ? '解放済み' : '普通の塔100層クリアで解放';
+      }
+      if (statusText) {
+        statusText.innerHTML = endgameUnlocked
+          ? `エンドコンテンツ解放済み！ボスラッシュ最高記録：<strong id="lobby-rush-best">${playerState.bestRushKills}体 / ${playerState.bestRushTurns}ターン</strong>`
+          : `普通の塔（第100層）をクリアするまで挑戦できません。ボスラッシュ最高記録：<strong id="lobby-rush-best">${playerState.bestRushKills}体 / ${playerState.bestRushTurns}ターン</strong>`;
+      }
+      if (rushBtn) rushBtn.disabled = !endgameUnlocked;
+      if (elemBtn) elemBtn.disabled = !endgameUnlocked;
 
       renderFloorSelect();
       renderElementTowerSelect();
@@ -1195,9 +1600,9 @@
       renderRouletteUI();
       renderSkillTreeUI();
       renderRankingUI();
+      renderCardAlbumUI();
     }
-
-    function appendLog(text) {
+   function appendLog(text) {
       const box = document.getElementById('battle-log');
       if (!box) return;
       box.textContent += (box.textContent ? '\n' : '') + text;
@@ -1207,6 +1612,7 @@
     const battleState = {
       mode: 'tower', // 'tower' | 'boss_rush' | 'element_tower'
       elementTowerId: null,
+      elementTowerFloor: 1,
       rushKills: 0,
       rushTurns: 0,
       active: false,
@@ -1283,7 +1689,6 @@
     }
 
     function createBossRushWave(waveIndex) {
-      // 歴代の敵（標準・攻撃特化・重装甲・ボス機体）が波状攻撃で次々に出現（控えめなスケール）
       const count = 3;
       const list = [];
       const baseScale = 1 + waveIndex * 0.25;
@@ -1302,19 +1707,20 @@
       return list;
     }
 
-    function createElementTowerEnemies(elementId) {
+    function createElementTowerEnemies(elementId, towerFloor) {
       const el = getElementById(elementId);
-      const count = GAME_CONFIG.elementTower.waveCount;
+      const count = 3;
       const list = [];
+      const avgHp = GAME_CONFIG.elementTower.averageHp; // 平均HP 100,000
       for (let i = 0; i < count; i++) {
-        const isBoss = i === count - 1;
+        const isBoss = i === count - 1 || towerFloor % 10 === 0 && i === 0;
         const typeDef = isBoss
-          ? { id: 'boss', label: 'BOSS', hpMult: 1.25, atkMult: 1.15, name: `${el.label}の守護機` }
+          ? { id: 'boss', label: 'BOSS', hpMult: 1.2, atkMult: 1.2, name: `${el.label}の守護機` }
           : GAME_CONFIG.enemyTypes[i % GAME_CONFIG.enemyTypes.length];
         const elems = [elementId];
-        const maxHp = Math.max(160, Math.round(280 * typeDef.hpMult));
-        const atk = Math.max(16, Math.round(30 * typeDef.atkMult));
-        const name = isBoss ? typeDef.name : `${el.label}${typeDef.name} #${i + 1}`;
+        const maxHp = Math.max(10000, Math.round(avgHp * typeDef.hpMult));
+        const atk = Math.max(40, Math.round((85 + Math.floor((towerFloor - 1) / 10) * 18) * typeDef.atkMult));
+        const name = isBoss ? `${el.label}塔 第${towerFloor}層 ${typeDef.name}` : `${el.label}${typeDef.name} #${i + 1}`;
         list.push(buildEnemyEntity(i, name, typeDef, elems, null, isBoss, maxHp, atk, 0, 0));
       }
       return list;
@@ -1360,7 +1766,7 @@
       document.getElementById('battle-element-label').textContent = unit.elements.map((id) => getElementById(id).label).join('・');
       document.getElementById('battle-boss-badge').style.display = battleState.isBossFloor ? 'inline-block' : 'none';
       document.getElementById('battle-turn-badge').style.display = mode === 'boss_rush' ? 'inline-block' : 'none';
-      document.getElementById('battle-turn-badge').textContent = '経過: 0ターン';
+      document.getElementById('battle-turn-badge').textContent = '生存: 0ターン ／ 撃破: 0体';
       document.getElementById('battle-status').textContent = '交戦中';
       document.getElementById('battle-log').textContent = '';
     }
@@ -1389,6 +1795,10 @@
     }
 
     function startBossRush() {
+      if (!isMainTowerCleared100()) {
+        showLobbyNotice('普通の塔（第100層）をクリアするとボスラッシュが解放されます。');
+        return;
+      }
       battleState.floor = 0;
       battleState.elementTowerId = null;
       initBattleCommon('boss_rush', 'ボスラッシュ（生存耐久戦）', true, createBossRushWave(0));
@@ -1397,16 +1807,32 @@
     }
 
     function startElementTower() {
+      if (!isMainTowerCleared100()) {
+        showLobbyNotice('普通の塔（第100層）をクリアすると各エレメントの塔（全100層）が解放されます。');
+        return;
+      }
       const select = document.getElementById('select-element-tower');
+      const floorSelect = document.getElementById('select-element-tower-floor');
       const elemId = select && GAME_CONFIG.elements.some((e) => e.id === select.value)
         ? select.value
         : playerState.selectedElementTower;
+      const tFloor = Math.max(1, Math.min(100, Number(floorSelect?.value) || playerState.selectedElementTowerFloor || 1));
+
       playerState.selectedElementTower = elemId;
+      playerState.selectedElementTowerFloor = tFloor;
       battleState.elementTowerId = elemId;
+      battleState.elementTowerFloor = tFloor;
+      saveGameData('エレメント塔出撃');
+
       const el = getElementById(elemId);
-      initBattleCommon('element_tower', `${el.label}の塔`, true, createElementTowerEnemies(elemId));
+      initBattleCommon(
+        'element_tower',
+        `${el.label}の塔 第${tFloor}層`,
+        tFloor % 10 === 0,
+        createElementTowerEnemies(elemId, tFloor)
+      );
       renderBattleUI();
-      appendLog(`${el.label}の塔へ挑戦！敵はすべて${el.label}属性です。`);
+      appendLog(`${el.label}の塔 第${tFloor}層へ挑戦！敵はすべて${el.label}属性（平均HP 100,000）です。`);
     }
 
     function renderBattleSkillButtons() {
@@ -1458,12 +1884,12 @@
       document.getElementById('enemy-total-count').textContent = battleState.enemies.length;
 
       document.getElementById('enemy-list').innerHTML = battleState.enemies
-        .map((e) => {
+        .map((e, idx) => {
           const pct = Math.max(0, (e.hp / e.maxHp) * 100);
           const elemLabels = e.elements.map((id) => getElementById(id).label).join('・');
           const comboBadge = e.comboSkill ? `<span class="badge badge-combo" style="font-size:11px;padding:1px 7px;">複合機</span>` : '';
           return `
-            <div class="sub-card">
+            <div class="sub-card" id="enemy-card-${idx}">
               <div class="between">
                 <div class="row">
                   <strong>${e.isBoss ? '★ ' : ''}${e.name}</strong>
@@ -1515,6 +1941,7 @@
       battleState.justUsedActionKey = 'heal';
       battleState.isEvadeStance = false;
 
+      triggerElementAnim(document.getElementById('player-battle-card'), 'anim-heal', 460);
       saveGameData('回復晶使用');
       appendLog(`回復晶を使用！HPが ${heal} 回復（CT:${battleState.playerHealCd}）。`);
       runEnemyTurn();
@@ -1526,20 +1953,25 @@
       battleState.isEvadeStance = false;
       battleState.justUsedActionKey = null;
 
-      const target = battleState.enemies.find((e) => e.hp > 0);
+      const targetIndex = battleState.enemies.findIndex((e) => e.hp > 0);
+      const target = targetIndex >= 0 ? battleState.enemies[targetIndex] : null;
       const unit = getSelectedUnit();
       const tech = getTechBonuses();
+      const playerCardEl = document.getElementById('player-battle-card');
+      const targetCardEl = targetIndex >= 0 ? document.getElementById(`enemy-card-${targetIndex}`) : null;
 
       if (actionType === 'evade') {
         if (battleState.playerEvadeCd > 0) { battleState.turnBusy = false; return; }
         battleState.isEvadeStance = true;
         battleState.playerEvadeCd = GAME_CONFIG.baseEvadeCooldown;
         battleState.justUsedActionKey = 'evade';
+        triggerElementAnim(playerCardEl, 'anim-evade', 320);
         appendLog(`【回避体勢】相手の攻撃を避ける態勢に入った！（CT:${battleState.playerEvadeCd}）`);
       } else if (target) {
         if (actionType === 'normal') {
           const dmg = Math.max(1, Math.round(battleState.playerAtk * 0.9));
           target.hp = Math.max(0, target.hp - dmg);
+          triggerElementAnim(targetCardEl, 'anim-shake', 280);
           appendLog(`【通常射撃】${target.name} に ${dmg} ダメージ！`);
         } else if (actionType === 'single') {
           const el = getElementById(param);
@@ -1548,6 +1980,7 @@
           target.hp = Math.max(0, target.hp - dmg);
           battleState.singleCooldowns[param] = GAME_CONFIG.baseSingleCooldown;
           battleState.justUsedActionKey = `single:${param}`;
+          triggerElementAnim(targetCardEl, 'anim-shake', 320);
           appendLog(`【${el.label}技】${el.moveName}！${target.name} に ${dmg} ダメージ！（${match.label}／CT:${battleState.singleCooldowns[param]}）`);
         } else if (actionType === 'combo') {
           const combo = getComboForElements(unit.elements);
@@ -1556,7 +1989,9 @@
           target.hp = Math.max(0, target.hp - dmg);
           battleState.playerComboCd = Math.max(1, combo.cooldown - tech.comboCdReduce);
           battleState.justUsedActionKey = 'combo';
-          appendLog(`【複合技】${combo.name}！${target.name} に ${dmg} の大ダメージ！（CT:${battleState.playerComboCd}）`);
+          triggerElementAnim(targetCardEl, 'anim-combo', 600);
+          triggerElementAnim(playerCardEl, 'anim-combo', 520);
+          appendLog(`★【複合技】${combo.name}！${target.name} に ${dmg} の大ダメージ！（CT:${battleState.playerComboCd}）`);
         }
 
         if (target.hp <= 0) {
@@ -1577,6 +2012,7 @@
     function runEnemyTurn() {
       const alive = battleState.enemies.filter((e) => e.hp > 0);
       const attacker = alive[0];
+      const playerCardEl = document.getElementById('player-battle-card');
 
       if (attacker) {
         attacker.justUsedCombo = false;
@@ -1596,6 +2032,7 @@
           attacker.justUsedCombo = true;
           const ev = applyEvasionCheck(rawDmg, battleState.isEvadeStance);
           battleState.playerHp = Math.max(0, battleState.playerHp - ev.damage);
+          triggerElementAnim(playerCardEl, ev.damage > 0 ? 'anim-shake' : 'anim-evade', 340);
           appendLog(`【敵複合技】${attacker.name} の「${attacker.comboSkill.name}」！${ev.tag}`);
         } else {
           const el = getElementById(attacker.elements[0]);
@@ -1603,6 +2040,7 @@
           const rawDmg = Math.max(4, Math.round((attacker.atk - battleState.playerDef * 0.55) * match.mult));
           const ev = applyEvasionCheck(rawDmg, battleState.isEvadeStance);
           battleState.playerHp = Math.max(0, battleState.playerHp - ev.damage);
+          triggerElementAnim(playerCardEl, ev.damage > 0 ? 'anim-shake' : 'anim-evade', 280);
           appendLog(`【敵${el.label}技】${attacker.name} の「${el.moveName}」！（${match.label}）→ ${ev.tag}`);
         }
       }
@@ -1685,13 +2123,23 @@
       playerState.st += finalSt;
       playerState.sp += battleState.rewardSp;
 
+      if (battleState.floor >= 50 && !playerState.milestone50TicketClaimed) {
+        playerState.milestone50TicketClaimed = true;
+        playerState.normalTickets += 1;
+        appendLog('★ 50層到達記念！通常パック無料チケットを1枚獲得しました！');
+      }
+
+      if (battleState.floor === 100) {
+        playerState.mainTowerCleared100 = true;
+        if (playerState.bestTimeSec === null || elapsedSec < playerState.bestTimeSec) {
+          playerState.bestTimeSec = elapsedSec;
+          playerState.bestTimeText = formattedTime;
+        }
+      }
+
       if (battleState.floor >= playerState.maxReachedFloor && playerState.maxReachedFloor < 100) {
         playerState.maxReachedFloor += 1;
         playerState.selectedFloor = playerState.maxReachedFloor;
-      }
-      if (battleState.floor === 100 && (playerState.bestTimeSec === null || elapsedSec < playerState.bestTimeSec)) {
-        playerState.bestTimeSec = elapsedSec;
-        playerState.bestTimeText = formattedTime;
       }
 
       saveGameData(`第${battleState.floor}層クリア`);
@@ -1714,7 +2162,6 @@
         switchScreen('lobby');
       }, GAME_CONFIG.returnToLobbyDelayMs);
     }
-
     function formatSeconds(sec) {
       const mins = Math.floor(sec / 60);
       const rem = (sec % 60).toFixed(1).padStart(4, '0');
