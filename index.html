@@ -196,7 +196,7 @@
           <div class="row">
             <h2 style="margin: 0; font-size: 18px;">天空港アストラル</h2>
             <span class="badge" id="lobby-pilot-badge">星見の旅人</span>
-            <span class="badge" style="background: rgba(56, 189, 248, 0.14); border-color: rgba(56, 189, 248, 0.55); color: #7dd3fc;">v1.1 CT＆自動回避版</span>
+            <span class="badge" style="background: rgba(56, 189, 248, 0.14); border-color: rgba(56, 189, 248, 0.55); color: #7dd3fc;">v1.2 統合版</span>
           </div>
           <div class="row">
             <button class="btn-blue" onclick="manualSaveNow()" style="padding: 6px 10px; font-size: 12px;">保存</button>
@@ -296,7 +296,7 @@
         <span class="badge" id="battle-status">交戦中</span>
       </div>
       <div class="muted" style="margin-top: 4px;">
-        CT：単体技2 / 複合技3 / 回復2 ／ 自動回避：25%完全回避・残75%の半分(37.5%)で半減
+        CT：通常射撃なし / 回避1 / エレメント攻撃2 / 複合技3 / 回復3
       </div>
 
       <div class="sub-card" style="margin-top: 12px;">
@@ -317,7 +317,7 @@
       </div>
 
       <div class="sub-card" style="margin-top: 12px;">
-        <div class="muted" style="margin-bottom: 6px;">行動を選択（通常射撃・回避コマンドなし）</div>
+        <div class="muted" style="margin-bottom: 6px;">行動を選択</div>
         <div class="grid-2" id="battle-skill-buttons" style="margin-bottom: 8px;"></div>
         <div class="grid-2">
           <button id="btn-heal" class="btn-green" onclick="useCrystalInBattle()">回復晶</button>
@@ -427,7 +427,7 @@
     </div>
   </div>
   <script>
-    const STORAGE_KEY = 'floating_castle_fighter_save_v110';
+    const STORAGE_KEY = 'floating_castle_fighter_save_v120';
 
     const GAME_CONFIG = {
       defaultPilotName: '星見の旅人',
@@ -435,13 +435,17 @@
       rouletteCostSt: 150,
       baseSingleCooldown: 2,
       baseComboCooldown: 3,
-      baseHealCooldown: 2,
+      baseHealCooldown: 3,
+      baseEvadeCooldown: 1,
       returnToLobbyDelayMs: 900,
       basePlayerStats: { maxHp: 150, atk: 36, def: 14 },
 
+      // 自動回避（通常時）と「回避」コマンド使用時の判定
       evasion: {
-        fullEvadeProb: 0.25,
-        halfEvadeShareOfRemaining: 0.5
+        passiveFullEvadeProb: 0.25,
+        passiveHalfShareOfRemaining: 0.5,
+        activeFullEvadeProb: 0.65,
+        activeHalfShareOfRemaining: 0.8
       },
 
       rouletteRewards: [
@@ -701,14 +705,25 @@
       return { mult: 1.0, label: '等倍' };
     }
 
-    function applyAutoEvasion(rawDamage) {
+    function applyEvasionCheck(rawDamage, isEvadeStance) {
+      const fullProb = isEvadeStance ? GAME_CONFIG.evasion.activeFullEvadeProb : GAME_CONFIG.evasion.passiveFullEvadeProb;
+      const halfShare = isEvadeStance ? GAME_CONFIG.evasion.activeHalfShareOfRemaining : GAME_CONFIG.evasion.passiveHalfShareOfRemaining;
       const roll = Math.random();
-      if (roll < GAME_CONFIG.evasion.fullEvadeProb) {
-        return { damage: 0, mode: 'full', tag: '【完全回避25%】0ダメージ！' };
+
+      if (roll < fullProb) {
+        return {
+          damage: 0,
+          mode: 'full',
+          tag: isEvadeStance ? '【回避成功】完全回避！0ダメージ！' : '【完全回避25%】0ダメージ！'
+        };
       }
-      if (roll < GAME_CONFIG.evasion.fullEvadeProb + (1 - GAME_CONFIG.evasion.fullEvadeProb) * GAME_CONFIG.evasion.halfEvadeShareOfRemaining) {
+      if (roll < fullProb + (1 - fullProb) * halfShare) {
         const halfDmg = Math.max(1, Math.round(rawDamage * 0.5));
-        return { damage: halfDmg, mode: 'half', tag: `【半減回避】攻撃をかわせた！${halfDmg} ダメージ` };
+        return {
+          damage: halfDmg,
+          mode: 'half',
+          tag: isEvadeStance ? `【回避体勢】かすり傷！${halfDmg} ダメージ` : `【半減回避】攻撃をかわせた！${halfDmg} ダメージ`
+        };
       }
       return { damage: rawDamage, mode: 'hit', tag: `${rawDamage} ダメージ` };
     }
@@ -1109,6 +1124,8 @@
       singleCooldowns: {},
       playerComboCd: 0,
       playerHealCd: 0,
+      playerEvadeCd: 0,
+      isEvadeStance: false,
       enemies: [],
       rewardSt: 0,
       rewardSp: 0
@@ -1194,6 +1211,8 @@
       unit.elements.forEach((elId) => { battleState.singleCooldowns[elId] = 0; });
       battleState.playerComboCd = 0;
       battleState.playerHealCd = 0;
+      battleState.playerEvadeCd = 0;
+      battleState.isEvadeStance = false;
 
       battleState.enemies = createEnemiesForFloor(floor);
       battleState.rewardSt = battleState.enemies.reduce((s, e) => s + e.rewardSt, 0);
@@ -1208,7 +1227,7 @@
       document.getElementById('battle-log').textContent = '';
 
       renderBattleUI();
-      appendLog(`第${floor}層 突入！${unit.name}（単体CT2 / 複合CT3 / 回復CT2）`);
+      appendLog(`第${floor}層 突入！${unit.name}（通常射撃 / 回避CT1 / 単体CT2 / 複合CT3 / 回復CT3）`);
     }
 
     function renderBattleSkillButtons() {
@@ -1217,24 +1236,27 @@
       const unit = getSelectedUnit();
       const disabledAll = !battleState.active || battleState.resolving || battleState.turnBusy;
 
-      const btns = unit.elements.map((elId) => {
+      const btns = [];
+      // 1. 通常射撃（CTなし）
+      btns.push(`<button class="btn-dark" ${disabledAll ? 'disabled' : ''} onclick="onPlayerAction('normal', '')">通常射撃</button>`);
+
+      // 2. 回避（CT1）
+      const evadeCdLabel = battleState.playerEvadeCd > 0 ? `（CT:${battleState.playerEvadeCd}）` : '';
+      btns.push(`<button class="btn-purple" ${disabledAll || battleState.playerEvadeCd > 0 ? 'disabled' : ''} onclick="onPlayerAction('evade', '')">回避${evadeCdLabel}</button>`);
+
+      // 3. 単体エレメント技（CT2）
+      unit.elements.forEach((elId) => {
         const el = getElementById(elId);
         const cd = battleState.singleCooldowns[elId] || 0;
         const cdLabel = cd > 0 ? `（CT:${cd}）` : '';
-        return `<button class="btn-blue" ${disabledAll || cd > 0 ? 'disabled' : ''} onclick="onPlayerAction('single', '${elId}')">${el.label}：${el.moveName}${cdLabel}</button>`;
+        btns.push(`<button class="btn-blue" ${disabledAll || cd > 0 ? 'disabled' : ''} onclick="onPlayerAction('single', '${elId}')">${el.label}：${el.moveName}${cdLabel}</button>`);
       });
 
+      // 4. 複合技（CT3）
       const combo = getComboForElements(unit.elements);
       if (combo) {
         const cdLabel = battleState.playerComboCd > 0 ? `（CT:${battleState.playerComboCd}）` : '';
         btns.push(`<button class="btn-gold" style="grid-column: span 2;" ${disabledAll || battleState.playerComboCd > 0 ? 'disabled' : ''} onclick="onPlayerAction('combo', '${combo.name}')">【複合技】${combo.name}${cdLabel}</button>`);
-      }
-
-      const anySingleReady = unit.elements.some((elId) => (battleState.singleCooldowns[elId] || 0) === 0);
-      const anyComboReady = Boolean(combo) && battleState.playerComboCd === 0;
-      const anyHealReady = playerState.crystals > 0 && battleState.playerHealCd === 0;
-      if (!anySingleReady && !anyComboReady && !anyHealReady) {
-        btns.push(`<button class="btn-dark" style="grid-column: span 2;" ${disabledAll ? 'disabled' : ''} onclick="onPlayerAction('wait', '')">全技クールタイム中のため1ターン待機</button>`);
       }
 
       wrap.innerHTML = btns.join('');
@@ -1286,6 +1308,7 @@
       });
       if (battleState.playerComboCd > 0) battleState.playerComboCd -= 1;
       if (battleState.playerHealCd > 0) battleState.playerHealCd -= 1;
+      if (battleState.playerEvadeCd > 0) battleState.playerEvadeCd -= 1;
       battleState.enemies.forEach((e) => {
         if (e.comboCd > 0) e.comboCd -= 1;
         if (e.healCd > 0) e.healCd -= 1;
@@ -1299,6 +1322,7 @@
       const heal = Math.max(25, Math.floor(battleState.playerMaxHp * (0.5 + tech.healBonus)));
       battleState.playerHp = Math.min(battleState.playerMaxHp, battleState.playerHp + heal);
       battleState.playerHealCd = Math.max(1, GAME_CONFIG.baseHealCooldown - tech.healCdReduce);
+      battleState.isEvadeStance = false;
 
       saveGameData('回復晶使用');
       appendLog(`回復晶を使用！HPが ${heal} 回復（クールタイム ${battleState.playerHealCd} ターン）。`);
@@ -1308,15 +1332,23 @@
     function onPlayerAction(actionType, param) {
       if (!battleState.active || battleState.resolving || battleState.turnBusy) return;
       battleState.turnBusy = true;
+      battleState.isEvadeStance = false;
 
       const target = battleState.enemies.find((e) => e.hp > 0);
       const unit = getSelectedUnit();
       const tech = getTechBonuses();
 
-      if (actionType === 'wait') {
-        appendLog('クールタイム経過のため1ターン待機しました。');
+      if (actionType === 'evade') {
+        if (battleState.playerEvadeCd > 0) { battleState.turnBusy = false; return; }
+        battleState.isEvadeStance = true;
+        battleState.playerEvadeCd = GAME_CONFIG.baseEvadeCooldown;
+        appendLog(`【回避体勢】相手の攻撃を避ける態勢に入った！（CT:${battleState.playerEvadeCd}）`);
       } else if (target) {
-        if (actionType === 'single') {
+        if (actionType === 'normal') {
+          const dmg = Math.max(1, Math.round(battleState.playerAtk * 0.9));
+          target.hp = Math.max(0, target.hp - dmg);
+          appendLog(`【通常射撃】${target.name} に ${dmg} ダメージ！`);
+        } else if (actionType === 'single') {
           const el = getElementById(param);
           const match = getElementMultiplier(param, target.elements);
           const dmg = Math.max(1, Math.round(battleState.playerAtk * unit.skillBoostMult * (1 + tech.singleMult) * match.mult));
@@ -1361,19 +1393,20 @@
           const match = getElementMultiplier(attacker.elements[0], battleState.playerElements);
           const rawDmg = Math.max(6, Math.round((attacker.atk * attacker.comboSkill.powerMult - battleState.playerDef * 0.5) * match.mult));
           attacker.comboCd = attacker.comboSkill.cooldown;
-          const ev = applyAutoEvasion(rawDmg);
+          const ev = applyEvasionCheck(rawDmg, battleState.isEvadeStance);
           battleState.playerHp = Math.max(0, battleState.playerHp - ev.damage);
           appendLog(`【敵複合技】${attacker.name} の「${attacker.comboSkill.name}」！${ev.tag}`);
         } else {
           const el = getElementById(attacker.elements[0]);
           const match = getElementMultiplier(el.id, battleState.playerElements);
           const rawDmg = Math.max(4, Math.round((attacker.atk - battleState.playerDef * 0.55) * match.mult));
-          const ev = applyAutoEvasion(rawDmg);
+          const ev = applyEvasionCheck(rawDmg, battleState.isEvadeStance);
           battleState.playerHp = Math.max(0, battleState.playerHp - ev.damage);
           appendLog(`【敵${el.label}技】${attacker.name} の「${el.moveName}」！（${match.label}）→ ${ev.tag}`);
         }
       }
 
+      battleState.isEvadeStance = false;
       tickCooldowns();
       renderBattleUI();
 
@@ -1507,7 +1540,7 @@
       ];
       combined.sort((a, b) => {
         const aHas = typeof a.timeSec === 'number' && a.timeSec > 0;
-        const bHas = typeof b.timeSec === 'number' && a.timeSec > 0;
+        const bHas = typeof b.timeSec === 'number' && b.timeSec > 0;
         if (aHas && bHas) return a.timeSec - b.timeSec;
         if (aHas) return -1;
         if (bHas) return 1;
