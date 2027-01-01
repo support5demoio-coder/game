@@ -196,7 +196,7 @@
           <div class="row">
             <h2 style="margin: 0; font-size: 18px;">天空港アストラル</h2>
             <span class="badge" id="lobby-pilot-badge">星見の旅人</span>
-            <span class="badge" style="background: rgba(56, 189, 248, 0.14); border-color: rgba(56, 189, 248, 0.55); color: #7dd3fc;">v1.2 統合版</span>
+            <span class="badge" style="background: rgba(56, 189, 248, 0.14); border-color: rgba(56, 189, 248, 0.55); color: #7dd3fc;">v1.3 ボスラッシュ＆エレメント塔</span>
           </div>
           <div class="row">
             <button class="btn-blue" onclick="manualSaveNow()" style="padding: 6px 10px; font-size: 12px;">保存</button>
@@ -244,6 +244,36 @@
 
       <div class="card">
         <div class="between" style="margin-bottom: 6px;">
+          <h3 style="margin: 0; font-size: 16px;">試練モード（ボスラッシュ ＆ 各エレメントの塔）</h3>
+          <span class="badge">エンドコンテンツ</span>
+        </div>
+        <div class="muted" style="margin-bottom: 10px;">
+          ボスラッシュ最高記録：<strong id="lobby-rush-best">0体 / 0ターン</strong>
+        </div>
+
+        <div class="sub-card">
+          <div class="between" style="margin-bottom: 6px;">
+            <strong>ボスラッシュ（生存耐久戦）</strong>
+            <span class="badge">撃破＆生存ターンで報酬</span>
+          </div>
+          <div class="muted" style="margin-bottom: 8px;">歴代の敵が次々と襲来！倒した数と生き残ったターン数で St を獲得します。</div>
+          <button class="btn-red" style="width: 100%;" onclick="startBossRush()">ボスラッシュに挑戦</button>
+        </div>
+
+        <div class="sub-card" style="margin-bottom: 0;">
+          <div class="between" style="margin-bottom: 6px;">
+            <strong>各エレメントの塔</strong>
+            <span class="badge">クリア報酬: 110 St</span>
+          </div>
+          <div class="row">
+            <select id="select-element-tower" style="flex: 1;"></select>
+            <button class="btn-purple" onclick="startElementTower()">この塔へ挑戦</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="between" style="margin-bottom: 6px;">
           <h3 style="margin: 0; font-size: 16px;">機体強化 ＆ リバース</h3>
           <span class="badge">上限 Lv.<span id="enh-max-lv">5</span></span>
         </div>
@@ -263,7 +293,7 @@
 
         <div class="sub-card" style="margin-bottom: 0;">
           <div class="between" style="margin-bottom: 6px;">
-            <strong>リバース（Lvリセット・上限+5・永久攻+4/防+2・SP+2）</strong>
+            <strong>リバース（Lvリセット・上限+5・永久攻+4/防+2・SP+2・獲得資金<span id="rebirth-st-bonus-label">+0%</span>）</strong>
             <span class="badge">累計 <span id="rebirth-count">0</span>回</span>
           </div>
           <div class="muted" id="rebirth-req-text" style="margin-bottom: 8px;"></div>
@@ -290,8 +320,9 @@
     <div id="screen-battle" class="card" style="display: none;">
       <div class="between">
         <div class="row">
-          <h2 style="margin: 0; font-size: 18px;">第<span id="battle-floor-label">1</span>層</h2>
+          <h2 style="margin: 0; font-size: 18px;" id="battle-mode-title">第<span id="battle-floor-label">1</span>層</h2>
           <span class="badge" id="battle-boss-badge" style="display: none;">BOSS</span>
+          <span class="badge badge-elem" id="battle-turn-badge" style="display: none;">経過: 0ターン</span>
         </div>
         <span class="badge" id="battle-status">交戦中</span>
       </div>
@@ -427,7 +458,7 @@
     </div>
   </div>
   <script>
-    const STORAGE_KEY = 'floating_castle_fighter_save_v120';
+    const STORAGE_KEY = 'floating_castle_fighter_save_v130';
 
     const GAME_CONFIG = {
       defaultPilotName: '星見の旅人',
@@ -440,12 +471,31 @@
       returnToLobbyDelayMs: 900,
       basePlayerStats: { maxHp: 150, atk: 36, def: 14 },
 
-      // 自動回避（通常時）と「回避」コマンド使用時の判定
       evasion: {
         passiveFullEvadeProb: 0.25,
         passiveHalfShareOfRemaining: 0.5,
         activeFullEvadeProb: 0.65,
         activeHalfShareOfRemaining: 0.8
+      },
+
+      // リバースで増える資金ボーナス（1回につき +8%、最大 +40% で控えめ）
+      rebirthMoneyBonus: {
+        ratePerRebirth: 0.08,
+        maxBonusRate: 0.40
+      },
+
+      // ボスラッシュ報酬（控えめなバランス：撃破数＆生存ターン数で決定）
+      bossRush: {
+        stPerKill: 35,
+        stPerTurn: 12,
+        maxBonusSt: 450,
+        spMilestoneKills: 6
+      },
+
+      // エレメントの塔報酬（控えめなバランス）
+      elementTower: {
+        baseSt: 110,
+        waveCount: 3
       },
 
       rouletteRewards: [
@@ -620,12 +670,15 @@
         crystals: 3,
         maxReachedFloor: 1,
         selectedFloor: 1,
+        selectedElementTower: 'thermal',
         totalKills: 0,
         atkLv: 0,
         defLv: 0,
         rebirthCount: 0,
         bestTimeSec: null,
         bestTimeText: '未記録',
+        bestRushKills: 0,
+        bestRushTurns: 0,
         unlockedSkills: [],
         unlockedTechSkills: [],
         selectedUnitId: 'sky_lance',
@@ -641,6 +694,9 @@
       const validUnit = GAME_CONFIG.hangarUnits.some((u) => u.id === parsed?.selectedUnitId)
         ? parsed.selectedUnitId
         : base.selectedUnitId;
+      const validTowerElem = GAME_CONFIG.elements.some((e) => e.id === parsed?.selectedElementTower)
+        ? parsed.selectedElementTower
+        : base.selectedElementTower;
 
       return {
         ...base,
@@ -650,12 +706,15 @@
         crystals: Math.max(0, Math.floor(Number(parsed?.crystals) || 0)),
         maxReachedFloor: maxReached,
         selectedFloor: clampedSelected,
+        selectedElementTower: validTowerElem,
         totalKills: Math.max(0, Math.floor(Number(parsed?.totalKills) || 0)),
         atkLv: Math.max(0, Math.floor(Number(parsed?.atkLv) || 0)),
         defLv: Math.max(0, Math.floor(Number(parsed?.defLv) || 0)),
         rebirthCount: Math.max(0, Math.floor(Number(parsed?.rebirthCount) || 0)),
         bestTimeSec: typeof parsed?.bestTimeSec === 'number' ? parsed.bestTimeSec : null,
         bestTimeText: parsed?.bestTimeText || '未記録',
+        bestRushKills: Math.max(0, Math.floor(Number(parsed?.bestRushKills) || 0)),
+        bestRushTurns: Math.max(0, Math.floor(Number(parsed?.bestRushTurns) || 0)),
         pilotName: (parsed?.pilotName || GAME_CONFIG.defaultPilotName).trim() || GAME_CONFIG.defaultPilotName,
         unlockedSkills: Array.isArray(parsed?.unlockedSkills) ? parsed.unlockedSkills : [],
         unlockedTechSkills: Array.isArray(parsed?.unlockedTechSkills) ? parsed.unlockedTechSkills : [],
@@ -676,6 +735,16 @@
 
     let playerState = loadSaveData();
     let isRouletteSpinning = false;
+
+    function getRebirthStBonusRate() {
+      const r = Math.max(0, Number(playerState.rebirthCount) || 0);
+      return Math.min(GAME_CONFIG.rebirthMoneyBonus.maxBonusRate, r * GAME_CONFIG.rebirthMoneyBonus.ratePerRebirth);
+    }
+
+    function applyRebirthMoneyBonus(baseSt) {
+      const rate = getRebirthStBonusRate();
+      return Math.max(0, Math.round(baseSt * (1 + rate)));
+    }
 
     function getElementById(id) {
       return GAME_CONFIG.elements.find((e) => e.id === id) || GAME_CONFIG.elements[0];
@@ -832,7 +901,8 @@
       playerState.sp += 2;
       saveGameData('リバース');
       updateAllUI();
-      showLobbyNotice(`リバース完了！上限 Lv.${getCurrentMaxLevel()} ／ 永久攻+4・防+2 ／ SP +2`);
+      const bonusPct = Math.round(getRebirthStBonusRate() * 100);
+      showLobbyNotice(`リバース完了！上限 Lv.${getCurrentMaxLevel()} ／ 永久攻+4・防+2 ／ SP +2 ／ 資金+${bonusPct}%`);
     }
 
     function getComputedPlayerStats() {
@@ -884,6 +954,28 @@
           `;
         })
         .join('');
+    }
+
+    function renderElementTowerSelect() {
+      const select = document.getElementById('select-element-tower');
+      if (!select) return;
+      const currentVal = GAME_CONFIG.elements.some((e) => e.id === playerState.selectedElementTower)
+        ? playerState.selectedElementTower
+        : GAME_CONFIG.elements[0].id;
+      select.innerHTML = GAME_CONFIG.elements
+        .map((el) => `<option value="${el.id}">${el.label}の塔（${el.moveName}）</option>`)
+        .join('');
+      select.value = currentVal;
+      playerState.selectedElementTower = currentVal;
+    }
+
+    function onElementTowerSelectChange() {
+      const select = document.getElementById('select-element-tower');
+      if (!select) return;
+      if (GAME_CONFIG.elements.some((e) => e.id === select.value)) {
+        playerState.selectedElementTower = select.value;
+        saveGameData('エレメント塔選択');
+      }
     }
 
     function switchScreen(screenName) {
@@ -1053,6 +1145,7 @@
       const req = getRebirthRequirements();
       const unit = getSelectedUnit();
       const elemLabel = unit.elements.map((id) => getElementById(id).label).join('・');
+      const rebirthBonusPct = Math.round(getRebirthStBonusRate() * 100);
 
       document.getElementById('lobby-pilot-badge').textContent = playerState.pilotName;
       document.getElementById('lobby-tower').textContent = playerState.maxReachedFloor;
@@ -1068,8 +1161,11 @@
       document.getElementById('lobby-stat-atk').textContent = stats.atk;
       document.getElementById('lobby-stat-def').textContent = stats.def;
       document.getElementById('next-floor-label').textContent = Math.min(100, playerState.maxReachedFloor);
+      document.getElementById('lobby-rush-best').textContent = `${playerState.bestRushKills}体 / ${playerState.bestRushTurns}ターン`;
+      document.getElementById('rebirth-st-bonus-label').textContent = `+${rebirthBonusPct}%`;
 
       renderFloorSelect();
+      renderElementTowerSelect();
 
       document.getElementById('enh-max-lv').textContent = maxLv;
       document.getElementById('atk-lv').textContent = playerState.atkLv;
@@ -1109,6 +1205,10 @@
     }
 
     const battleState = {
+      mode: 'tower', // 'tower' | 'boss_rush' | 'element_tower'
+      elementTowerId: null,
+      rushKills: 0,
+      rushTurns: 0,
       active: false,
       resolving: false,
       turnBusy: false,
@@ -1136,6 +1236,28 @@
     function getEnemyCountForFloor(floor) { return floor < 50 ? 3 : Math.min(8, 3 + Math.floor((floor - 50) / 10) + 1); }
     function getBandAverageHp(floor) { return floor === 1 ? 150 : (Math.floor((floor - 1) / 10) + 1) * 1000; }
 
+    function buildEnemyEntity(index, name, typeDef, elems, combo, isBoss, maxHp, atk, rewardSt, rewardSp) {
+      return {
+        id: index + 1,
+        name,
+        typeId: typeDef.id,
+        typeLabel: typeDef.label,
+        elements: elems,
+        comboSkill: elems.length === 2 ? combo : null,
+        isBoss,
+        hp: maxHp,
+        maxHp,
+        atk,
+        crystals: 1,
+        healCd: 0,
+        comboCd: 0,
+        justUsedCombo: false,
+        justUsedHeal: false,
+        rewardSt,
+        rewardSp
+      };
+    }
+
     function createEnemiesForFloor(floor) {
       const count = getEnemyCountForFloor(floor);
       const list = [];
@@ -1151,46 +1273,54 @@
         const avgHp = getBandAverageHp(floor);
         const maxHp = floor === 1 ? 150 : Math.round(avgHp * typeDef.hpMult);
         const atk = floor === 1 ? 15 : Math.max(1, Math.round((26 + 18 + Math.floor((floor - 1) / 10) * 12) * typeDef.atkMult));
+        const name = isLeaderBoss ? typeDef.name : `${typeDef.name} #${i + 1}`;
+        const rewardSt = floor === 1 ? 60 : Math.round((isLeaderBoss ? 150 : 70) * (1 + Math.floor((floor - 1) / 10) * 0.4));
+        const rewardSp = isLeaderBoss ? 1 : 0;
 
-        list.push({
-          id: i + 1,
-          name: isLeaderBoss ? typeDef.name : `${typeDef.name} #${i + 1}`,
-          typeId: typeDef.id,
-          typeLabel: typeDef.label,
-          elements: elems,
-          comboSkill: elems.length === 2 ? combo : null,
-          isBoss: isLeaderBoss,
-          hp: maxHp,
-          maxHp,
-          atk,
-          crystals: 1,
-          healCd: 0,
-          comboCd: 0,
-          justUsedCombo: false,
-          justUsedHeal: false,
-          rewardSt: floor === 1 ? 60 : Math.round((isLeaderBoss ? 150 : 70) * (1 + Math.floor((floor - 1) / 10) * 0.4)),
-          rewardSp: isLeaderBoss ? 1 : 0
-        });
+        list.push(buildEnemyEntity(i, name, typeDef, elems, combo, isLeaderBoss, maxHp, atk, rewardSt, rewardSp));
       }
       return list;
     }
 
-    function startSelectedFloorBattle() {
-      const select = document.getElementById('select-floor');
-      const target = Math.max(1, Math.min(playerState.maxReachedFloor, Number(select?.value) || playerState.selectedFloor || 1));
-      playerState.selectedFloor = target;
-      saveGameData('出撃開始');
-      startBattleByFloor(target);
+    function createBossRushWave(waveIndex) {
+      // 歴代の敵（標準・攻撃特化・重装甲・ボス機体）が波状攻撃で次々に出現（控えめなスケール）
+      const count = 3;
+      const list = [];
+      const baseScale = 1 + waveIndex * 0.25;
+      for (let i = 0; i < count; i++) {
+        const isBoss = (i === 0 && waveIndex % 2 === 1) || (i === count - 1);
+        const typeDef = isBoss
+          ? { id: 'boss', label: 'BOSS', hpMult: 1.25, atkMult: 1.15, name: '歴代ボス機体' }
+          : GAME_CONFIG.enemyTypes[(waveIndex + i) % GAME_CONFIG.enemyTypes.length];
+        const combo = GAME_CONFIG.comboSkills[(waveIndex * 2 + i) % GAME_CONFIG.comboSkills.length];
+        const elems = [...combo.elements];
+        const maxHp = Math.max(140, Math.round(220 * baseScale * typeDef.hpMult));
+        const atk = Math.max(14, Math.round((24 + waveIndex * 5) * typeDef.atkMult));
+        const name = isBoss ? `第${waveIndex + 1}波 ${typeDef.name}` : `第${waveIndex + 1}波 ${typeDef.name} #${i + 1}`;
+        list.push(buildEnemyEntity(i, name, typeDef, elems, combo, isBoss, maxHp, atk, 0, 0));
+      }
+      return list;
     }
 
-    function startNextFloorBattle() {
-      const nextFloor = Math.min(100, playerState.maxReachedFloor);
-      playerState.selectedFloor = nextFloor;
-      saveGameData('最新層出撃');
-      startBattleByFloor(nextFloor);
+    function createElementTowerEnemies(elementId) {
+      const el = getElementById(elementId);
+      const count = GAME_CONFIG.elementTower.waveCount;
+      const list = [];
+      for (let i = 0; i < count; i++) {
+        const isBoss = i === count - 1;
+        const typeDef = isBoss
+          ? { id: 'boss', label: 'BOSS', hpMult: 1.25, atkMult: 1.15, name: `${el.label}の守護機` }
+          : GAME_CONFIG.enemyTypes[i % GAME_CONFIG.enemyTypes.length];
+        const elems = [elementId];
+        const maxHp = Math.max(160, Math.round(280 * typeDef.hpMult));
+        const atk = Math.max(16, Math.round(30 * typeDef.atkMult));
+        const name = isBoss ? typeDef.name : `${el.label}${typeDef.name} #${i + 1}`;
+        list.push(buildEnemyEntity(i, name, typeDef, elems, null, isBoss, maxHp, atk, 0, 0));
+      }
+      return list;
     }
 
-    function startBattleByFloor(floor) {
+    function initBattleCommon(mode, titleText, isBoss, enemies) {
       if (battleState.returnTimerId) {
         clearTimeout(battleState.returnTimerId);
         battleState.returnTimerId = null;
@@ -1198,8 +1328,10 @@
       const stats = getComputedPlayerStats();
       const unit = getSelectedUnit();
 
-      battleState.floor = floor;
-      battleState.isBossFloor = floor > 1 && isBossFloor(floor);
+      battleState.mode = mode;
+      battleState.rushKills = 0;
+      battleState.rushTurns = 0;
+      battleState.isBossFloor = Boolean(isBoss);
       battleState.active = true;
       battleState.resolving = false;
       battleState.turnBusy = false;
@@ -1218,20 +1350,63 @@
       battleState.justUsedActionKey = null;
       battleState.isEvadeStance = false;
 
-      battleState.enemies = createEnemiesForFloor(floor);
+      battleState.enemies = enemies;
       battleState.rewardSt = battleState.enemies.reduce((s, e) => s + e.rewardSt, 0);
       battleState.rewardSp = battleState.enemies.reduce((s, e) => s + e.rewardSp, 0);
 
       switchScreen('battle');
-      document.getElementById('battle-floor-label').textContent = floor;
+      document.getElementById('battle-mode-title').textContent = titleText;
       document.getElementById('battle-unit-name').textContent = unit.name;
       document.getElementById('battle-element-label').textContent = unit.elements.map((id) => getElementById(id).label).join('・');
       document.getElementById('battle-boss-badge').style.display = battleState.isBossFloor ? 'inline-block' : 'none';
+      document.getElementById('battle-turn-badge').style.display = mode === 'boss_rush' ? 'inline-block' : 'none';
+      document.getElementById('battle-turn-badge').textContent = '経過: 0ターン';
       document.getElementById('battle-status').textContent = '交戦中';
       document.getElementById('battle-log').textContent = '';
+    }
 
+    function startSelectedFloorBattle() {
+      const select = document.getElementById('select-floor');
+      const target = Math.max(1, Math.min(playerState.maxReachedFloor, Number(select?.value) || playerState.selectedFloor || 1));
+      playerState.selectedFloor = target;
+      saveGameData('出撃開始');
+      startBattleByFloor(target);
+    }
+
+    function startNextFloorBattle() {
+      const nextFloor = Math.min(100, playerState.maxReachedFloor);
+      playerState.selectedFloor = nextFloor;
+      saveGameData('最新層出撃');
+      startBattleByFloor(nextFloor);
+    }
+
+    function startBattleByFloor(floor) {
+      battleState.floor = floor;
+      battleState.elementTowerId = null;
+      initBattleCommon('tower', `第${floor}層`, floor > 1 && isBossFloor(floor), createEnemiesForFloor(floor));
       renderBattleUI();
-      appendLog(`第${floor}層 突入！${unit.name}（通常射撃 / 回避CT1 / 単体CT2 / 複合CT3 / 回復CT3）`);
+      appendLog(`第${floor}層 突入！${getSelectedUnit().name}（通常射撃 / 回避CT1 / 単体CT2 / 複合CT3 / 回復CT3）`);
+    }
+
+    function startBossRush() {
+      battleState.floor = 0;
+      battleState.elementTowerId = null;
+      initBattleCommon('boss_rush', 'ボスラッシュ（生存耐久戦）', true, createBossRushWave(0));
+      renderBattleUI();
+      appendLog('ボスラッシュ開始！歴代の敵が次々と襲来！倒した数と生存ターン数で報酬が決まります。');
+    }
+
+    function startElementTower() {
+      const select = document.getElementById('select-element-tower');
+      const elemId = select && GAME_CONFIG.elements.some((e) => e.id === select.value)
+        ? select.value
+        : playerState.selectedElementTower;
+      playerState.selectedElementTower = elemId;
+      battleState.elementTowerId = elemId;
+      const el = getElementById(elemId);
+      initBattleCommon('element_tower', `${el.label}の塔`, true, createElementTowerEnemies(elemId));
+      renderBattleUI();
+      appendLog(`${el.label}の塔へ挑戦！敵はすべて${el.label}属性です。`);
     }
 
     function renderBattleSkillButtons() {
@@ -1266,6 +1441,10 @@
       document.getElementById('player-hp').textContent = Math.max(0, battleState.playerHp);
       document.getElementById('player-maxhp').textContent = battleState.playerMaxHp;
       document.getElementById('player-hp-bar').style.width = `${Math.max(0, (battleState.playerHp / battleState.playerMaxHp) * 100)}%`;
+
+      if (battleState.mode === 'boss_rush') {
+        document.getElementById('battle-turn-badge').textContent = `生存: ${battleState.rushTurns}ターン ／ 撃破: ${battleState.rushKills}体`;
+      }
 
       const healBtn = document.getElementById('btn-heal');
       if (healBtn) {
@@ -1382,6 +1561,7 @@
 
         if (target.hp <= 0) {
           playerState.totalKills += 1;
+          if (battleState.mode === 'boss_rush') battleState.rushKills += 1;
           appendLog(`${target.name} を撃破！`);
         }
       }
@@ -1427,11 +1607,19 @@
         }
       }
 
+      if (battleState.mode === 'boss_rush') {
+        battleState.rushTurns += 1;
+      }
+
       battleState.isEvadeStance = false;
       tickCooldowns();
       renderBattleUI();
 
       if (battleState.playerHp <= 0) {
+        if (battleState.mode === 'boss_rush') {
+          finishBossRushSurvival();
+          return;
+        }
         battleState.active = false;
         battleState.resolving = true;
         saveGameData('敗北記録');
@@ -1443,13 +1631,58 @@
       renderBattleUI();
     }
 
+    function finishBossRushSurvival() {
+      battleState.active = false;
+      battleState.resolving = true;
+      const cfg = GAME_CONFIG.bossRush;
+      const rawReward = Math.min(
+        cfg.maxBonusSt,
+        battleState.rushKills * cfg.stPerKill + battleState.rushTurns * cfg.stPerTurn
+      );
+      const finalSt = applyRebirthMoneyBonus(rawReward);
+      const bonusSp = battleState.rushKills >= cfg.spMilestoneKills ? 1 : 0;
+
+      playerState.st += finalSt;
+      playerState.sp += bonusSp;
+      if (battleState.rushKills > playerState.bestRushKills) playerState.bestRushKills = battleState.rushKills;
+      if (battleState.rushTurns > playerState.bestRushTurns) playerState.bestRushTurns = battleState.rushTurns;
+
+      saveGameData('ボスラッシュ記録');
+      appendLog(
+        `ボスラッシュ終了！生存 ${battleState.rushTurns} ターン ／ 撃破 ${battleState.rushKills} 体 → 報酬 ${finalSt} St` +
+        (bonusSp > 0 ? ` ／ SP +${bonusSp}` : '')
+      );
+      finishBattleAndReturnLobby(null);
+    }
+
     function handleAllEnemiesDefeated() {
+      if (battleState.mode === 'boss_rush') {
+        battleState.rushTurns += 1;
+        const nextWaveIdx = Math.floor(battleState.rushKills / 3);
+        battleState.enemies = createBossRushWave(nextWaveIdx);
+        appendLog(`次の波が襲来！（現在 生存 ${battleState.rushTurns} ターン ／ 撃破 ${battleState.rushKills} 体）`);
+        battleState.turnBusy = false;
+        renderBattleUI();
+        return;
+      }
+
       battleState.resolving = true;
       battleState.active = false;
+
+      if (battleState.mode === 'element_tower') {
+        const finalSt = applyRebirthMoneyBonus(GAME_CONFIG.elementTower.baseSt);
+        playerState.st += finalSt;
+        saveGameData('エレメント塔クリア');
+        appendLog(`エレメントの塔 制覇！報酬 ${finalSt} St を獲得！`);
+        finishBattleAndReturnLobby(null);
+        return;
+      }
+
       const elapsedSec = Math.max(0.1, (performance.now() - battleState.startTimeMs) / 1000);
       const formattedTime = formatSeconds(elapsedSec);
+      const finalSt = applyRebirthMoneyBonus(battleState.rewardSt);
 
-      playerState.st += battleState.rewardSt;
+      playerState.st += finalSt;
       playerState.sp += battleState.rewardSp;
 
       if (battleState.floor >= playerState.maxReachedFloor && playerState.maxReachedFloor < 100) {
@@ -1462,11 +1695,15 @@
       }
 
       saveGameData(`第${battleState.floor}層クリア`);
-      appendLog(`第${battleState.floor}層 制覇！報酬 ${battleState.rewardSt} St ／ SP +${battleState.rewardSp}`);
+      appendLog(`第${battleState.floor}層 制覇！報酬 ${finalSt} St ／ SP +${battleState.rewardSp}`);
       finishBattleAndReturnLobby(null);
     }
 
     function finishBattleAndReturnLobby(customMessage) {
+      if (battleState.mode === 'boss_rush' && !battleState.resolving && battleState.playerHp > 0) {
+        finishBossRushSurvival();
+        return;
+      }
       battleState.active = false;
       battleState.resolving = true;
       if (customMessage) appendLog(customMessage);
